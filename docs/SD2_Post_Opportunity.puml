@@ -1,0 +1,74 @@
+@startuml SD2_Post_Opportunity
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Inter
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign left
+skinparam ParticipantPadding 18
+skinparam BoxPadding 10
+skinparam sequence {
+  LifeLineBorderColor #888888
+  ParticipantBorderColor #2F5D8A
+  ParticipantBackgroundColor #DCEBF8
+  ActorBorderColor #333333
+  GroupBorderColor #666666
+  GroupHeaderFontStyle bold
+}
+autonumber "<b>[0]"
+title Figure 8.2: Sequence diagram for UC-16 Post Opportunity
+
+actor Employer
+boundary "Post Opportunity page\n(React)" as UI
+control "REST API\n(FastAPI)" as API
+database PostgreSQL as DB
+
+note over Employer, UI : Pre-condition: the employer is logged in
+
+Employer -> UI : open Post Opportunity (step 1)
+UI --> Employer : show form and skill picker (step 2)
+Employer -> UI : enter title, type, description, location,\nduration, deadline, positions (step 3)
+
+loop step 4: for each required skill
+  Employer -> UI : type part of a skill name
+  UI -> API : GET /api/skills?q=...
+  API -> DB : search shared skill list
+  DB --> API : matching skills
+  API --> UI : skills
+  Employer -> UI : add skill, set weight 1 to 5
+end
+
+alt 5a: employer presses Cancel
+  UI --> Employer : nothing stored, return to previous page
+else employer presses Submit for approval (step 5)
+  UI -> API : POST /api/opportunities {fields, skills[]} + JWT
+  group step 6: System validates the data
+    API -> API : verify token and role = Employer
+    alt 6c: user is not an employer
+      API --> UI : 403 Forbidden
+      UI --> Employer : show "You do not have permission"
+    else role is Employer
+      API -> API : check required fields, duration >= 1 with unit,\nfuture deadline, positions >= 1
+      API -> DB : check every skill ID exists
+      DB --> API : result
+      alt 6a: a field is missing or invalid
+        API --> UI : 400 {errors per field}
+        UI --> Employer : show message next to each field,\nkeep what was typed (back to step 3)
+      else 6b: no skill, unknown skill or weight outside 1 to 5
+        API --> UI : 400 {errors: skills}
+        UI --> Employer : show message at the skill picker (back to step 4)
+      else data is valid
+        API -> DB : INSERT listing (status = Pending approval,\nowner = employer) and its weighted skills (step 7)
+        DB --> API : saved
+        API --> UI : 201 Created {listing id}
+        UI -> API : GET /api/opportunities/mine/{id}
+        API -> DB : load the listing with its skills
+        DB --> API : listing
+        API --> UI : listing
+        UI --> Employer : open the listing's details page, status\nPending approval, to recheck it (step 8)
+      end
+    end
+  end
+end
+
+note over Employer, DB : Post-condition: a Pending approval listing exists; students cannot see it until an administrator approves it (UC-25)
+@enduml

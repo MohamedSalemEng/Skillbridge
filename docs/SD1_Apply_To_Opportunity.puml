@@ -1,0 +1,70 @@
+@startuml SD1_Apply_To_Opportunity
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Inter
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign left
+skinparam ParticipantPadding 18
+skinparam BoxPadding 10
+skinparam sequence {
+  LifeLineBorderColor #888888
+  ParticipantBorderColor #2F5D8A
+  ParticipantBackgroundColor #DCEBF8
+  ActorBorderColor #333333
+  GroupBorderColor #666666
+  GroupHeaderFontStyle bold
+}
+autonumber "<b>[0]"
+title Figure 8.1: Sequence diagram for UC-13 Apply to Opportunity
+
+actor Student
+boundary "Opportunity page\n(React)" as UI
+control "REST API\n(FastAPI)" as API
+database PostgreSQL as DB
+
+note over Student, UI : Pre-condition: the student is logged in and has an Approved listing open (UC-11)
+
+Student -> UI : press "Apply now" (step 1)
+UI -> API : POST /api/applications {opportunity_id} + JWT (step 2)
+
+group step 3: System checks role, listing, deadline and earlier applications
+  API -> API : verify token and role = Student
+  alt 3d: token missing or expired
+    API --> UI : 401 Unauthorized
+    UI --> Student : clear session, open Login (UC-02)
+  else 3d: user is not a student
+    API --> UI : 403 Forbidden
+    UI --> Student : show "You do not have permission"
+  else role is Student
+    API -> DB : load listing by ID
+    DB --> API : listing (or none)
+    alt 3c: listing missing, Pending approval or Removed
+      API --> UI : 404 "Listing not available"
+      UI --> Student : show message, return to results
+    else 3a: listing Closed or deadline passed
+      API --> UI : 400 "This listing is closed" /\n"The application deadline has passed"
+      UI --> Student : show reason, Apply now stays disabled
+    else listing Approved and open
+      API -> DB : find application (student, listing)
+      DB --> API : result
+      alt 3b: student already applied
+        API --> UI : 409 "Already applied"
+        UI --> Student : show the existing application
+      else no earlier application
+        API -> DB : INSERT application (status = Pending) (step 4)
+        alt 3b: a parallel request saved first (unique constraint)
+          DB --> API : integrity error
+          API --> UI : 409 "Already applied"
+          UI --> Student : show the existing application
+        else saved
+          DB --> API : application saved
+          API --> UI : 201 Created {application, status: Pending}
+          UI --> Student : confirm, open My Applications\nshowing the application as Pending (step 5)
+        end
+      end
+    end
+  end
+end
+
+note over Student, DB : Post-condition: one application with status Pending exists for this student and listing
+@enduml

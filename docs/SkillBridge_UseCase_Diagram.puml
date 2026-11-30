@@ -1,0 +1,115 @@
+@startuml SkillBridge_UseCase
+left to right direction
+skinparam shadowing false
+skinparam dpi 220
+skinparam defaultFontName Inter
+skinparam defaultFontSize 11
+skinparam nodesep 14
+skinparam ranksep 70
+skinparam ArrowColor #555555
+skinparam ActorBorderColor #333333
+skinparam usecase {
+  BorderColor #2F5D8A
+  BackgroundColor #DCEBF8
+  FontSize 10
+}
+skinparam rectangle {
+  BorderColor #333333
+  BackgroundColor #FFFFFF
+}
+
+actor "User" as U
+actor "Student" as S
+actor "Employer" as E
+actor "Administrator" as A
+actor "Email Service" as ES
+
+U <|-- S
+U <|-- E
+U <|-- A
+
+rectangle "SkillBridge" {
+  usecase "UC-01 Register\nAccount" as UC01
+  usecase "UC-02 Log In" as UC02
+  usecase "UC-03 Log Out" as UC03
+  usecase "UC-04 Verify\nEmail Address" as UC04
+  usecase "UC-05 Reset\nPassword" as UC05
+
+  usecase "UC-06 Manage\nStudent Profile" as UC06
+  usecase "UC-07 Manage\nSkills" as UC07
+  usecase "UC-08 Upload CV" as UC08
+  usecase "UC-09 View Student\nDashboard" as UC09
+  usecase "UC-10 Browse and Search\nOpportunities" as UC10
+  usecase "UC-11 View Opportunity\nDetails" as UC11
+  usecase "UC-12 Calculate\nMatch Score" as UC12
+  usecase "UC-13 Apply to\nOpportunity" as UC13
+  usecase "UC-14 Track My\nApplications" as UC14
+
+  usecase "UC-15 Manage\nCompany Profile" as UC15
+  usecase "UC-16 Post\nOpportunity" as UC16
+  usecase "UC-17 Edit\nOpportunity" as UC17
+  usecase "UC-18 Close\nOpportunity" as UC18
+  usecase "UC-19 View My\nListings" as UC19
+  usecase "UC-20 View\nApplicants" as UC20
+  usecase "UC-21 Update Application\nStatus" as UC21
+  usecase "UC-22 Send Status\nNotification" as UC22
+  usecase "UC-23 View Employer\nDashboard" as UC23
+
+  usecase "UC-24 Review\nListings" as UC24
+  usecase "UC-25 Approve\nListing" as UC25
+  usecase "UC-26 Remove\nListing" as UC26
+  usecase "UC-27 Manage User\nAccounts" as UC27
+  usecase "UC-28 View Platform\nStatistics" as UC28
+}
+
+' ---- Associations ----
+U -- UC02
+U -- UC03
+S -- UC01
+E -- UC01
+S -- UC04
+E -- UC04
+
+S -- UC06
+S -- UC07
+S -- UC09
+S -- UC10
+S -- UC11
+S -- UC13
+S -- UC14
+
+E -- UC15
+E -- UC16
+E -- UC17
+E -- UC18
+E -- UC19
+E -- UC20
+E -- UC21
+E -- UC23
+
+A -- UC24
+A -- UC25
+A -- UC26
+A -- UC27
+A -- UC28
+
+UC04 -- ES
+UC05 -- ES
+UC22 -- ES
+
+' ---- Extend: from the extending use case to the base use case ----
+UC02 <.. UC05 : <<extend>>
+UC06 <.. UC08 : <<extend>>
+UC25 ..> UC24 : <<include>>
+UC26 ..> UC24 : <<include>>
+
+' ---- Include: from the base use case to the included use case ----
+UC09 ..> UC12 : <<include>>
+UC10 ..> UC12 : <<include>>
+UC11 ..> UC12 : <<include>>
+UC20 ..> UC12 : <<include>>
+UC21 ..> UC22 : <<include>>
+
+UC01 -[hidden]right- UC04
+
+@enduml
