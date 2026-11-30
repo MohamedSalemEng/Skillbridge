@@ -29,7 +29,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt pytest-cov
-      - run: pytest -q --cov=app
+      - run: python -m pytest -q --cov=app
 
   frontend:
     runs-on: ubuntu-latest
