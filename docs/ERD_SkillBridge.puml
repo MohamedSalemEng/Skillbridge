@@ -1,0 +1,219 @@
+@startuml ERD_SkillBridge
+' Entity Relationship Diagram of the SkillBridge PostgreSQL database (crow's foot notation).
+' Generated from the SQLAlchemy models; PK = primary key, FK = foreign key, UQ = unique.
+skinparam dpi 150
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam linetype ortho
+skinparam ArrowColor #333333
+skinparam nodesep 45
+skinparam ranksep 60
+skinparam class {
+  BackgroundColor white
+  BorderColor #2E9BD6
+  BorderThickness 1.4
+  FontSize 13
+}
+hide circle
+hide stereotype
+title Entity Relationship Diagram: SkillBridge database (main entities)
+
+entity users {
+  * id : PK
+  --
+  * email : UQ
+  * password_hash
+  * full_name
+  * role
+  * is_active
+  email_verified_at
+  token_version
+  created_at
+}
+entity student_profiles {
+  * user_id : PK, FK
+  --
+  university
+  major
+  graduation_year
+  career_id : FK
+  portfolio_public
+  portfolio_slug : UQ
+}
+entity employer_profiles {
+  * user_id : PK, FK
+  --
+  * company_name
+  industry
+  size
+  website
+  location
+}
+entity skills {
+  * id : PK
+  --
+  * name : UQ
+}
+entity student_skills {
+  * student_id : PK, FK
+  * skill_id : PK, FK
+  --
+  * level
+}
+entity opportunities {
+  * id : PK
+  --
+  * employer_id : FK
+  * title
+  * type
+  * location
+  * duration
+  * deadline
+  * positions
+  * status
+  reviewed_at
+}
+entity opportunity_skills {
+  * opportunity_id : PK, FK
+  * skill_id : PK, FK
+  --
+  * weight
+  * min_level
+}
+entity applications {
+  * id : PK
+  --
+  * student_id : FK
+  * opportunity_id : FK
+  * status
+  created_at
+  accepted_at
+  UQ (student_id, opportunity_id)
+}
+entity interviews {
+  * id : PK
+  --
+  * application_id : FK
+  * mode
+  * location
+  * duration_minutes
+  * status
+  scheduled_at
+}
+entity interview_slots {
+  * id : PK
+  --
+  * interview_id : FK
+  * starts_at
+}
+entity reviews {
+  * id : PK
+  --
+  * application_id : FK, UQ
+  * employer_id : FK
+  * rating
+  * would_recommend
+  comment
+}
+entity performance_feedback {
+  * id : PK
+  --
+  * application_id : FK, UQ
+  * employer_id : FK
+  * student_id : FK
+  * rating
+  * strengths
+  * would_rehire
+  * visible
+}
+entity notifications {
+  * id : PK
+  --
+  * user_id : FK
+  * text
+  link
+  read_at
+}
+entity careers {
+  * id : PK
+  --
+  * name : UQ
+  description
+}
+entity career_skills {
+  * career_id : PK, FK
+  * skill_id : PK, FK
+  --
+  * stage
+  * target_level
+}
+entity learning_goals {
+  * id : PK
+  --
+  * student_id : FK
+  * skill_id : FK
+  * target_level
+  target_date
+  achieved_at
+  UQ (student_id, skill_id)
+}
+entity portfolio_projects {
+  * id : PK
+  --
+  * student_id : FK
+  * title
+  link
+  skills_used
+}
+entity certificates {
+  * id : PK
+  --
+  * student_id : FK
+  * name
+  issuer
+  issued_on
+}
+entity experiences {
+  * id : PK
+  --
+  * student_id : FK
+  * role
+  * organization
+  * start_date
+  end_date
+}
+entity uploaded_cvs {
+  * student_id : PK, FK
+  --
+  * filename
+  * size
+  * content
+  uploaded_at
+}
+
+users ||--o| student_profiles : "student"
+users ||--o| employer_profiles : "employer"
+users ||--o{ opportunities : "posts"
+users ||--o{ applications : "submits"
+users ||--o{ notifications : "receives"
+opportunities ||--o{ applications : "receives"
+opportunities ||--|{ opportunity_skills : "requires"
+skills ||--o{ opportunity_skills : ""
+student_profiles ||--o{ student_skills : "has"
+skills ||--o{ student_skills : ""
+applications ||--o{ interviews : "leads to"
+interviews ||--|{ interview_slots : "offers"
+applications ||--o| reviews : "reviewed in"
+applications ||--o| performance_feedback : "evaluated in"
+student_profiles }o--o| careers : "follows"
+careers ||--|{ career_skills : "needs"
+skills ||--o{ career_skills : ""
+student_profiles ||--o{ learning_goals : "sets"
+skills ||--o{ learning_goals : ""
+student_profiles ||--o{ portfolio_projects : ""
+student_profiles ||--o{ certificates : ""
+student_profiles ||--o{ experiences : ""
+student_profiles ||--o| uploaded_cvs : "uploads"
+@enduml

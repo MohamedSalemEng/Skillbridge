@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ApiError, api, type FullListing } from '../../api'
 import { useToast } from '../../components/toast'
 import { Button, Card, EmptyState, ErrorBox, Field, ListingBadge, PageHeader, SkillChip, Spinner, TYPE_LABEL, Textarea, formatDate, useLoad } from '../../components/ui'
@@ -11,7 +12,10 @@ const TABS = [
 
 export default function AdminListings() {
   const toast = useToast()
-  const [tab, setTab] = useState<(typeof TABS)[number]['key']>('pending_approval')
+  const [params] = useSearchParams()
+  const [tab, setTab] = useState<(typeof TABS)[number]['key']>(
+    TABS.find((t) => t.key === params.get('tab'))?.key ?? 'pending_approval',
+  )
   const { data, error, loading, reload } = useLoad(() => api.adminListings(tab), [tab])
   const [previewId, setPreviewId] = useState<number | null>(null)
   const [removing, setRemoving] = useState<FullListing | null>(null)

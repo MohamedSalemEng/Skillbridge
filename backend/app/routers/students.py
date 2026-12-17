@@ -10,25 +10,25 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..deps import require_student
 from ..enums import ApplicationStatus, ListingStatus
-from ..models import Application, Opportunity, OpportunitySkill, Skill, StudentSkill, User
-from ..schemas import OpportunityCardOut, SkillAddIn, SkillOut, StudentProfileIn, StudentProfileOut
+from ..models import Application, Opportunity, OpportunitySkill, Skill, SkillLevelChange, StudentSkill, User
+from ..schemas import OpportunityCardOut, SkillAddIn, StudentProfileIn, StudentProfileOut, StudentSkillOut
 from ..services.listings import LISTING_OPTIONS, card_out, student_skill_ids
+from .cv import cv_info
 
 router = APIRouter(prefix="/students", tags=["Student"])
 
 
-def _skills(db: Session, student_id: int) -> list[Skill]:
-    return list(
-        db.scalars(
-            select(Skill)
-            .join(StudentSkill, StudentSkill.skill_id == Skill.id)
-            .where(StudentSkill.student_id == student_id)
-            .order_by(Skill.name)
-        )
+def _skills(db: Session, student_id: int) -> list[StudentSkillOut]:
+    rows = db.execute(
+        select(Skill.id, Skill.name, StudentSkill.level)
+        .join(StudentSkill, StudentSkill.skill_id == Skill.id)
+        .where(StudentSkill.student_id == student_id)
+        .order_by(Skill.name)
     )
+    return [StudentSkillOut(id=i, name=n, level=lv) for i, n, lv in rows]
 
 
-def completeness(user: User, skills: list[Skill]) -> tuple[int, list[str]]:
+def completeness(user: User, skills: list) -> tuple[int, list[str]]:
     """Six items, each worth the same: university, major, graduation year, career goals, interests, a skill."""
     p = user.student_profile
     checks = {
@@ -55,9 +55,10 @@ def _profile_out(db: Session, user: User) -> StudentProfileOut:
         graduation_year=p.graduation_year,
         career_goals=p.career_goals,
         interests=p.interests,
-        skills=[SkillOut.model_validate(s) for s in skills],
+        skills=skills,
         completeness=percent,
         completeness_missing=missing,
+        cv=cv_info(db, user.id),
     )
 
 
@@ -80,14 +81,15 @@ def update_profile(body: StudentProfileIn, user: User = Depends(require_student)
     return _profile_out(db, user)
 
 
-@router.post("/me/skills", response_model=list[SkillOut], status_code=201)
+@router.post("/me/skills", response_model=list[StudentSkillOut], status_code=201)
 def add_skill(body: SkillAddIn, user: User = Depends(require_student), db: Session = Depends(get_db)):
     """FR-09: a skill must be on the shared list and can only be added once."""
     if db.get(Skill, body.skill_id) is None:
         raise HTTPException(404, "Skill not found in the skill list")
     if db.get(StudentSkill, (user.id, body.skill_id)) is not None:
         raise HTTPException(409, "Skill already added")
-    db.add(StudentSkill(student_id=user.id, skill_id=body.skill_id))
+    db.add(StudentSkill(student_id=user.id, skill_id=body.skill_id, level=body.level))
+    db.add(SkillLevelChange(student_id=user.id, skill_id=body.skill_id, level=body.level))
     try:
         db.commit()
     except IntegrityError:
@@ -96,7 +98,7 @@ def add_skill(body: SkillAddIn, user: User = Depends(require_student), db: Sessi
     return _skills(db, user.id)
 
 
-@router.delete("/me/skills/{skill_id}", response_model=list[SkillOut])
+@router.delete("/me/skills/{skill_id}", response_model=list[StudentSkillOut])
 def remove_skill(skill_id: int, user: User = Depends(require_student), db: Session = Depends(get_db)):
     link = db.get(StudentSkill, (user.id, skill_id))
     if link is None:
@@ -112,6 +114,12 @@ class InDemandSkill(BaseModel):
     have: bool  # the student already has it
 
 
+class MySkillDemand(BaseModel):
+    name: str
+    level: int
+    listings: int  # open listings that require this skill
+
+
 class StudentDashboardOut(BaseModel):
     completeness: int
     completeness_missing: list[str]
@@ -119,6 +127,8 @@ class StudentDashboardOut(BaseModel):
     recommended: list[OpportunityCardOut]
     application_counts: dict[str, int]
     in_demand_skills: list[InDemandSkill]
+    my_skills: list[MySkillDemand]
+    open_listing_count: int  # open approved listings, to show each skill's share
 
 
 @router.get("/me/dashboard", response_model=StudentDashboardOut)
@@ -150,7 +160,7 @@ def dashboard(user: User = Depends(require_student), db: Session = Depends(get_d
     for status, n in rows:
         counts[status.value] = n
 
-    # Most demanded skills: required by the most open approved listings (ties: higher total weight, then name).
+    # Demand per skill: how many open approved listings require it (ties: higher total weight, then name).
     n_listings = func.count(OpportunitySkill.opportunity_id)
     demand = db.execute(
         select(Skill.id, Skill.name, n_listings)
@@ -159,15 +169,20 @@ def dashboard(user: User = Depends(require_student), db: Session = Depends(get_d
         .where(open_listing)
         .group_by(Skill.id, Skill.name)
         .order_by(n_listings.desc(), func.sum(OpportunitySkill.weight).desc(), Skill.name)
-        .limit(5)
     ).all()
-    in_demand = [InDemandSkill(name=name, listings=n, have=sid in skill_ids) for sid, name, n in demand]
+    wanted = {sid: n for sid, _, n in demand}
+    in_demand = [InDemandSkill(name=name, listings=n, have=sid in skill_ids) for sid, name, n in demand[:5]]
+    # The student's own skills, strongest first, each with how many open listings want it.
+    mine = sorted(skills, key=lambda k: (-k.level, -wanted.get(k.id, 0), k.name))
+    my_skills = [MySkillDemand(name=k.name, level=k.level, listings=wanted.get(k.id, 0)) for k in mine]
 
     return StudentDashboardOut(
         completeness=percent,
         completeness_missing=missing,
         has_skills=bool(skills),
         recommended=top,
+        my_skills=my_skills,
         application_counts=counts,
         in_demand_skills=in_demand,
+        open_listing_count=db.scalar(select(func.count(Opportunity.id)).where(open_listing)) or 0,
     )

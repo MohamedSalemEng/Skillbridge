@@ -47,7 +47,7 @@ export default function Register() {
         confirm_password: confirm,
         company_name: role === 'employer' ? company : undefined,
       })
-      navigate('/login', { state: { notice: 'Account created. You can log in now.' } })
+      navigate('/check-email', { state: { email: email.trim().toLowerCase() } })
     } catch (err) {
       if (err instanceof ApiError) {
         if (Object.keys(err.fieldErrors).length) setErrors(err.fieldErrors)

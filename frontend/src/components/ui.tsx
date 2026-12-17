@@ -135,20 +135,35 @@ export function MatchBadge({ score, size = 'sm' }: { score: number; size?: 'sm' 
   )
 }
 
-export function SkillChip({ name, weight, tone = 'neutral' }: { name: string; weight?: number; tone?: 'have' | 'missing' | 'neutral' }) {
+const LEVEL_SHORT: Record<number, string> = { 1: 'Beginner', 2: 'Intermediate', 3: 'Advanced', 4: 'Expert' }
+
+/** A skill as a chip. With minLevel > 1 the required level is shown; "partial" means the student has it below that level. */
+export function SkillChip({ name, weight, tone = 'neutral', minLevel, yourLevel }: {
+  name: string; weight?: number; tone?: 'have' | 'missing' | 'neutral' | 'partial'; minLevel?: number; yourLevel?: number | null
+}) {
   const cls = {
     have: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
     missing: 'bg-red-50 text-red-800 ring-red-200',
+    partial: 'bg-amber-50 text-amber-900 ring-amber-200',
     neutral: 'bg-slate-100 text-slate-700 ring-slate-200',
   }[tone]
-  const prefix = tone === 'have' ? '✓ ' : tone === 'missing' ? '✕ ' : ''
+  const prefix = tone === 'have' ? '✓ ' : tone === 'missing' ? '✕ ' : tone === 'partial' ? '◐ ' : ''
+  const title =
+    tone === 'partial' && minLevel && yourLevel
+      ? `You are ${LEVEL_SHORT[yourLevel]}; this needs ${LEVEL_SHORT[minLevel]}`
+      : minLevel && minLevel > 1 ? `Needs ${LEVEL_SHORT[minLevel]} or higher` : undefined
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${cls}`}>
+    <span title={title} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${cls}`}>
       {prefix}
       {name}
+      {minLevel !== undefined && minLevel > 1 && <span className="text-[10px] opacity-80">({LEVEL_SHORT[minLevel]}+)</span>}
       {weight !== undefined && <span className="text-[10px] opacity-70">·{weight}</span>}
     </span>
   )
+}
+
+export function skillTone(s: { matched: boolean | null; partial?: boolean }): 'have' | 'missing' | 'partial' {
+  return s.matched ? 'have' : s.partial ? 'partial' : 'missing'
 }
 
 export const APPLICATION_LABEL: Record<ApplicationStatus, string> = {
@@ -189,3 +204,28 @@ export function formatDate(iso: string): string {
   return new Date(iso.length === 10 ? iso + 'T00:00:00' : iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 export const TYPE_LABEL = { internship: 'Internship', project: 'Project' } as const
+
+// ---------- dialog ----------
+/** Centered dialog. Escape and the backdrop close it. */
+export function Modal({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/40 px-4 py-8" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={`w-full ${wide ? 'max-w-2xl' : 'max-w-lg'} rounded-xl bg-white p-6 shadow-xl`}>
+        <div className="flex items-start justify-between gap-4">
+          <h2 className="text-lg font-bold">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="-m-1 rounded p-1 text-muted hover:bg-canvas hover:text-ink">✕</button>
+        </div>
+        <div className="mt-4">{children}</div>
+      </div>
+    </div>
+  )
+}
+
+export function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+}

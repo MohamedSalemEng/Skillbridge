@@ -50,7 +50,7 @@ describe('registration validation (mirrors FR-01)', () => {
 describe('listing validation (mirrors FR-12)', () => {
   const today = new Date(2026, 10, 29)
   const form = { title: 'Intern', location: 'Cairo', duration: '3 months', deadline: '2026-12-31', positions: '2', description: 'Build APIs' }
-  const skill = [{ skill_id: 1, name: 'Python', weight: 5 }]
+  const skill = [{ skill_id: 1, name: 'Python', weight: 5, min_level: 1 }]
 
   it('accepts a complete listing', () => {
     expect(validateListing(form, skill, today)).toEqual({})

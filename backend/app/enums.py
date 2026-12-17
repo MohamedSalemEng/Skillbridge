@@ -26,3 +26,20 @@ class ApplicationStatus(str, enum.Enum):
     shortlisted = "shortlisted"
     accepted = "accepted"
     rejected = "rejected"
+
+
+class InterviewStatus(str, enum.Enum):
+    proposed = "proposed"                          # employer offered time slots, student has not picked one
+    confirmed = "confirmed"                        # student picked a slot
+    reschedule_requested = "reschedule_requested"  # student asked for other times
+    cancelled = "cancelled"
+    completed = "completed"
+
+
+class InterviewMode(str, enum.Enum):
+    online = "online"
+    in_person = "in_person"
+    phone = "phone"
+
+
+ACTIVE_INTERVIEW = (InterviewStatus.proposed, InterviewStatus.confirmed, InterviewStatus.reschedule_requested)

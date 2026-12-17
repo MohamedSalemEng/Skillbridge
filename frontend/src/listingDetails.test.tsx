@@ -8,7 +8,7 @@ const base: FullListing = {
   id: 7, title: 'Backend Intern', company_name: 'Acme', type: 'internship', location: 'Cairo', duration: '3 months',
   deadline: '2027-01-15', positions: 2, description: 'Build APIs.', status: 'pending_approval', removal_reason: null,
   created_at: '2026-11-30T10:00:00Z', reviewed_at: null,
-  skills: [{ skill_id: 1, name: 'SQL', weight: 3, matched: null }, { skill_id: 2, name: 'Python', weight: 5, matched: null }],
+  skills: [{ skill_id: 1, name: 'SQL', weight: 3, min_level: 1, matched: null, partial: false, your_level: null }, { skill_id: 2, name: 'Python', weight: 5, min_level: 1, matched: null, partial: false, your_level: null }],
 }
 
 function show(listing: FullListing) {

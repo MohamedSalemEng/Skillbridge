@@ -16,3 +16,6 @@ dist/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# downloaded tools (Mailpit)
+tools/

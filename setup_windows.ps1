@@ -15,7 +15,7 @@ foreach ($db in @("skillbridge", "skillbridge_test")) {
 }
 
 Set-Location backend
-python -m venv .venv
+if (-not (Test-Path .\.venv\Scripts\python.exe)) { python -m venv .venv }
 & .\.venv\Scripts\python.exe -m pip install -q -r requirements.txt
 $secret = -join ((48..57) + (97..122) | Get-Random -Count 40 | ForEach-Object { [char]$_ })
 $pw = [uri]::EscapeDataString($pgPass)
@@ -32,4 +32,6 @@ ADMIN_HOST=admin.localhost
 Set-Location ..\frontend
 npm install
 Set-Location ..
+# Local email inbox (Mailpit): downloads it once and points backend\.env at it.
+& powershell -ExecutionPolicy Bypass -File (Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "install_mailpit.ps1")
 Write-Host "Setup done. Start the app with: powershell -ExecutionPolicy Bypass -File .\run_windows.ps1" -ForegroundColor Green

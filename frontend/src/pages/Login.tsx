@@ -5,6 +5,7 @@ import { HOME, useAuth } from '../auth'
 import { Logo } from '../components/Layout'
 import { Button, Card, Field, Input } from '../components/ui'
 import { isAdminSite } from '../site'
+import { ResendLink } from './auth/EmailPages'
 
 export default function Login() {
   const { login } = useAuth()
@@ -13,6 +14,7 @@ export default function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [unverified, setUnverified] = useState(false)
   const [busy, setBusy] = useState(false)
 
   async function submit(e: FormEvent) {
@@ -23,11 +25,13 @@ export default function Login() {
     }
     setBusy(true)
     setError(null)
+    setUnverified(false)
     try {
       const role = await login(email, password)
       navigate(HOME[role], { replace: true })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong. Try again.')
+      setUnverified(err instanceof ApiError && err.status === 403 && err.message.startsWith('Verify'))
     } finally {
       setBusy(false)
     }
@@ -43,6 +47,7 @@ export default function Login() {
           <h1 className="text-xl font-bold">{isAdminSite() ? 'Administrator log in' : 'Log in'}</h1>
           {notice && <p role="status" className="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-900">{notice}</p>}
           {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
+          {unverified && <div className="mt-3"><ResendLink email={email} /></div>}
           <form onSubmit={submit} noValidate className="mt-4 space-y-4">
             <Field label="Email">
               <Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -54,8 +59,8 @@ export default function Login() {
               {busy ? 'Logging in…' : 'Log in'}
             </Button>
           </form>
-          <p className="mt-4 text-center text-xs text-muted" title="Password reset by email is not part of the first version">
-            Forgot password? (not available in this version)
+          <p className="mt-4 text-center text-sm">
+            <Link to="/forgot-password" className="font-semibold text-brand-700 hover:underline">Forgot password?</Link>
           </p>
         </Card>
         {!isAdminSite() && (

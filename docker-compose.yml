@@ -1,6 +1,6 @@
 # Runs the whole system: PostgreSQL, the API and the web client.
 #   docker compose up --build
-# Then open http://localhost:8080
+# Then open http://localhost:8080 (admin site: http://admin.localhost:8080, emails: http://localhost:8025)
 services:
   db:
     image: postgres:16
@@ -25,11 +25,30 @@ services:
       SEED_PASSWORD: ${SEED_PASSWORD:-Demo12345!}
       SEED_DEMO: ${SEED_DEMO:-1}
       ADMIN_HOST: admin.localhost
+      APP_URL: http://localhost:8080
+      # Email: by default it goes to the Mailpit container (read it at http://localhost:8025).
+      # To send real email, put SMTP_* lines in a .env file next to this file (see .env.example);
+      # run_docker.bat copies them from backend\.env for you.
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-SkillBridge <no-reply@skillbridge.local>}
+      DEV_MAILBOX: "false"
+      MAIL_VIEWER_URL: ${MAIL_VIEWER_URL-http://localhost:8025}
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     ports:
       - "8000:8000"
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"
 
   frontend:
     build: ./frontend

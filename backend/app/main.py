@@ -5,7 +5,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .config import get_settings
-from .routers import admin, applications, auth, employers, opportunities, skills, students
+from .routers import (
+    admin, applications, auth, calendar, cv, dev, employers, feedback, growth, interviews, notifications,
+    opportunities, portfolio, reviews, skills, students,
+)
 
 app = FastAPI(
     title="SkillBridge API",
@@ -33,7 +36,10 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
     return JSONResponse(status_code=400, content={"detail": "Invalid data", "errors": errors})
 
 
-for module in (auth, skills, students, employers, opportunities, applications, admin):
+for module in (
+    auth, skills, students, cv, growth, portfolio, employers, opportunities, applications,
+    interviews, feedback, notifications, calendar, reviews, admin, dev,
+):
     app.include_router(module.router, prefix="/api")
 
 

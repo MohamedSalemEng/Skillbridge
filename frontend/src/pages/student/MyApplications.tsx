@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, type ApplicationStatus } from '../../api'
+import { Stars } from '../../components/Stars'
 import { APPLICATION_LABEL, ButtonLink, EmptyState, ErrorBox, PageHeader, Spinner, StatusBadge, formatDate, useLoad } from '../../components/ui'
 
 const TABS: ('all' | ApplicationStatus)[] = ['all', 'pending', 'under_review', 'shortlisted', 'accepted', 'rejected']
@@ -59,10 +60,25 @@ export default function MyApplications() {
                   <td className="px-4 py-3">
                     <StatusBadge status={a.status} />
                   </td>
-                  <td className="px-4 py-3 text-right">
-                    <Link to={`/student/opportunities/${a.opportunity_id}`} className="font-semibold text-brand-700 hover:underline">
-                      View
-                    </Link>
+                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                    <span className="inline-flex items-center gap-3">
+                      {a.review_state === 'open' && (
+                        <Link to={`/student/applications/${a.id}/review`} className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700">
+                          Review workplace
+                        </Link>
+                      )}
+                      {a.review_state === 'waiting' && (
+                        <span className="text-xs text-muted" title="Internships: 30 days after acceptance. Projects: when the project ends.">
+                          Review from {formatDate(a.review_opens_on!)}
+                        </span>
+                      )}
+                      {a.review_state === 'done' && a.my_rating && (
+                        <span className="inline-flex items-center gap-1 text-xs text-muted">Reviewed <Stars value={a.my_rating} /></span>
+                      )}
+                      <Link to={`/student/opportunities/${a.opportunity_id}`} className="font-semibold text-brand-700 hover:underline">
+                        View
+                      </Link>
+                    </span>
                   </td>
                 </tr>
               ))}

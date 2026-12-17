@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { OpportunityCard } from '../api'
-import { ButtonLink, MatchBadge, SkillChip, TYPE_LABEL, formatDate } from './ui'
+import { ButtonLink, MatchBadge, SkillChip, skillTone, TYPE_LABEL, formatDate } from './ui'
 
 /** One listing in a result list: the key facts, the student's match score and which required skills they have. */
 export function OpportunityRow({ opp }: { opp: OpportunityCard }) {
@@ -23,7 +23,7 @@ export function OpportunityRow({ opp }: { opp: OpportunityCard }) {
         <p className="text-sm text-muted">{opp.company_name}</p>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {opp.skills.map((s) => (
-            <SkillChip key={s.skill_id} name={s.name} weight={s.weight} tone={s.matched ? 'have' : 'missing'} />
+            <SkillChip key={s.skill_id} name={s.name} weight={s.weight} tone={skillTone(s)} minLevel={s.min_level} yourLevel={s.your_level} />
           ))}
         </div>
       </div>

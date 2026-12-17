@@ -17,6 +17,21 @@ class Settings(BaseSettings):
     # Optional separate entry point for administrators, e.g. "admin.localhost" or "admin.example.com".
     # When set, administrators can only sign in on that host and everyone else only on other hosts.
     admin_host: str = ""
+    # Address of the web client, used for links in calendar files.
+    app_url: str = "http://localhost:5173"
+    # Email (FR-05, FR-06). With no SMTP host, emails go to the development mailbox instead.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = "SkillBridge <no-reply@skillbridge.local>"
+    smtp_starttls: bool = True
+    # The development mailbox page (/dev/mailbox) shows sent emails, links included. Turn it off in deployment.
+    dev_mailbox: bool = True
+    # Where a local mail catcher such as Mailpit shows its inbox (http://localhost:8025); the web client links to it.
+    mail_viewer_url: str = ""
+    verify_link_hours: int = 24
+    reset_link_minutes: int = 60
 
     @property
     def cors_origin_list(self) -> list[str]:

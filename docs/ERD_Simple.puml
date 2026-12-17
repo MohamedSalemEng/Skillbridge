@@ -1,0 +1,97 @@
+@startuml ERD_Simple
+skinparam dpi 150
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam linetype polyline
+skinparam ArrowColor #333333
+skinparam nodesep 70
+skinparam ranksep 70
+skinparam class {
+  BackgroundColor white
+  BorderColor #2E9BD6
+  BorderThickness 1.5
+  FontSize 14
+}
+hide circle
+hide stereotype
+title SkillBridge ERD (main entities)
+
+entity users {
+  * id : PK
+  --
+  email
+  full_name
+  role
+}
+entity student_profiles {
+  * user_id : PK, FK
+  --
+  university
+  major
+}
+entity employer_profiles {
+  * user_id : PK, FK
+  --
+  company_name
+  industry
+}
+entity skills {
+  * id : PK
+  --
+  name
+}
+entity student_skills {
+  * student_id : PK, FK
+  * skill_id : PK, FK
+  --
+  level
+}
+entity opportunities {
+  * id : PK
+  --
+  employer_id : FK
+  title
+  deadline
+  status
+}
+entity opportunity_skills {
+  * opportunity_id : PK, FK
+  * skill_id : PK, FK
+  --
+  min_level
+}
+entity applications {
+  * id : PK
+  --
+  student_id : FK
+  opportunity_id : FK
+  status
+}
+entity interviews {
+  * id : PK
+  --
+  application_id : FK
+  scheduled_at
+  status
+}
+entity reviews {
+  * id : PK
+  --
+  application_id : FK
+  rating
+}
+
+users ||--o| student_profiles : is
+users ||--o| employer_profiles : is
+student_profiles ||-right-o{ student_skills : has
+student_skills }o-right-|| skills
+users ||--o{ opportunities : "posts (employer)"
+skills ||-right-o{ opportunity_skills
+opportunity_skills }|-right-|| opportunities : requires
+users ||--o{ applications : "submits (student)"
+opportunities ||--o{ applications : receives
+applications ||--o{ interviews : "leads to"
+applications ||--o| reviews : "reviewed in"
+@enduml

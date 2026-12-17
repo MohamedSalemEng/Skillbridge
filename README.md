@@ -11,13 +11,24 @@ Locally hosted web app: React + TypeScript + Tailwind (frontend), FastAPI (backe
 
 ## Run everything with Docker (alternative)
 
-With Docker Desktop installed, one command starts PostgreSQL, the API and the web client, builds the tables and loads the demo data:
+Needs [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running. On Windows, double-click **`run_docker.bat`**: it checks Docker is running, stops the local Mailpit, builds and starts the containers, waits for the API and opens the site. **`stop_docker.bat`** stops them (the database is kept). On other systems:
 
 ```
 docker compose up --build
 ```
 
-Then open http://localhost:8080 (API docs at http://localhost:8000/docs). Demo accounts and the demo script below work the same. Stop with `Ctrl+C`; `docker compose down -v` also deletes the database. Optional settings (put them in a `.env` file next to `docker-compose.yml`): `POSTGRES_PASSWORD`, `JWT_SECRET`, `SEED_PASSWORD`, and `SEED_DEMO=0` to skip demo data.
+| What | Address |
+|---|---|
+| Website | http://localhost:8080 |
+| Admin site | http://admin.localhost:8080 |
+| API docs | http://localhost:8000/docs |
+| Emails (Mailpit) | http://localhost:8025 |
+
+Demo accounts and the demo script below work the same. `docker compose down -v` also deletes the database.
+
+**Settings.** Optional values go in a `.env` file next to `docker-compose.yml`; `.env.example` lists them (`POSTGRES_PASSWORD`, `JWT_SECRET`, `SEED_PASSWORD`, `SEED_DEMO=0` to skip demo data). Without it, emails go to the Mailpit container. To send real email, add the `SMTP_*` lines there; `run_docker.bat` does this for you by copying them from `backend\.env` when that file uses a real mail server. Delete `.env` to go back to Mailpit. The file is in `.gitignore`, so the password is never pushed.
+
+**Don't run both versions at once.** Docker uses ports 8000, 8080 and 8025, so close the `run_windows.bat` windows first (the script tells you if a port is busy).
 
 ## Windows shortcut
 
@@ -101,10 +112,27 @@ Password for all: the value of `SEED_PASSWORD` (default `Demo12345!`).
 2. Open **Opportunities**. Filter and sort by best match. Open a listing and read the match explanation (matched and missing skills, formula).
 3. Click **Apply now**. Try again: the duplicate is blocked. Check **My applications**.
 4. Open **Profile**, add a skill, and see match scores change.
-5. Log out, log in as **employer1**. Open **Post opportunity**, submit it empty to see validation messages, then post a valid one. It appears as *Pending approval*.
+5. Log out, log in as **employer1**. Open **New listing**, submit it empty to see validation messages, then post a valid one. It appears as *Pending approval*.
 6. Open **http://admin.localhost:5173** (Docker: http://admin.localhost:8080) and log in as **admin**. Open **Listings**, preview the new listing and **Approve** it.
 7. Back as **student1**, the new listing is visible. After applying, log in as **employer1**, open **Applicants**, and change the application status (UC-21).
-8. Role check: while logged in as a student, open `/employer/listings`. You are redirected to the student area.
+8. Workplace review: as **student1**, open **Applications**. The accepted *Frontend Developer Intern* placement has a **Review workplace** button. Publish a review, then open any NileTech listing to see the company rating, or log in as **employer1** and open **Reviews**.
+9. Student growth: as **student1**, open **My growth**. Change Python's level and see the history chart; open **Career roadmap** (Backend Developer is chosen) and press *I've reached this* on a skill; open **For my target internships**.
+10. CV: open **CV & portfolio**, add a project, press **Preview**, then **Download PDF**. Turn on the public link and open it in a private browser window: no login, no email shown.
+11. Interviews: as **student1**, open the bell, select the invitation, pick a time and press **Confirm time**. Log in as **employer1**: the bell shows the confirmation and **Interviews** lists it under Upcoming.
+12. Hiring tools: as **employer1**, open **Applicants**, open **Filters** and add *Python, Advanced+*; clear it, tick both applicants and press **Compare**. Youssef's column shows feedback from DataWave Analytics, which he chose to show.
+13. Feedback: as **employer1**, open **Feedback** and give feedback on Youssef's finished QA project. Log in as **student2**, open **CV & portfolio** and switch the new feedback to *Shown*.
+14. Calendar: as **student1**, open **Calendar**. The confirmed interview, the placement end, the *Apply by* deadlines and the FastAPI goal appear on their days; switch to **Agenda**, turn a type off in the legend, then press **Download .ics** and open the file in your calendar app. Log in as **employer1** to see interviews, listing deadlines and placement dates.
+15. Your own CV: as **student1**, open **Profile** and upload any PDF under **Your own CV**. Log in as **employer1**, open **Applicants**: Mariam shows *CV attached*; press **Profile**, then **Open CV (PDF)**.
+16. Email verification: register a new student. Logging in is refused until the address is confirmed. Open http://localhost:5173/dev/mailbox, open the email and follow its link, then log in.
+17. Password reset: on Login press **Forgot password?**, enter `student1@skillbridge-demo.com`, open the reset email in the development mailbox and choose a new password.
+18. Administration: log in on http://admin.localhost:5173. The home page shows the platform statistics; **Users** lets you search, suspend (try logging in as that user), reactivate and delete accounts.
+19. Role check: while logged in as a student, open `/employer/listings`. You are redirected to the student area.
+
+## Email
+
+**Local inbox (Mailpit).** `setup_windows.bat` (or `install_mailpit.bat` on its own) downloads Mailpit into `tools\mailpit` and points `backend\.env` at it, and `run_windows.bat` starts it with the app. Every email SkillBridge sends (verification, password reset) then appears at http://localhost:8025, and nothing leaves your computer. With Docker, Mailpit runs as its own container on the same address.
+
+**Other options.** Any SMTP server works: set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `SMTP_FROM` in `backend/.env`. With no SMTP server at all, each email is kept in the built-in **development mailbox** at http://localhost:5173/dev/mailbox. That page shows working links, so set `DEV_MAILBOX=false` in any real deployment.
 
 ## Tests
 
@@ -112,10 +140,10 @@ Password for all: the value of `SEED_PASSWORD` (default `Demo12345!`).
 cd backend
 export TEST_DATABASE_URL=postgresql+psycopg://postgres@localhost:5432/skillbridge_test
 export JWT_SECRET=a-test-secret-that-is-long-enough-32bytes!
-pytest -q                           # 35 tests (add --cov=app for coverage)
+pytest -q                           # 79 tests (add --cov=app for coverage)
 
 cd ../frontend
-npm test                            # 19 tests
+npm test                            # 45 tests
 npm run build                       # type check and production build
 ```
 
@@ -128,11 +156,11 @@ Every use case marked Working below is implemented end to end (UI, API, database
 | UC-01 | Register Account | Working |
 | UC-02 | Log In | Working |
 | UC-03 | Log Out | Working |
-| UC-04 | Verify Email Address | Not built (deferred); accounts are active immediately |
-| UC-05 | Reset Password | Not built (deferred); login page says it is unavailable |
+| UC-04 | Verify Email Address | Working (SMTP, or the development mailbox) |
+| UC-05 | Reset Password | Working (single-use 60-minute link) |
 | UC-06 | Manage Student Profile | Working |
 | UC-07 | Manage Skills | Working |
-| UC-08 | Upload CV | Not built (deferred) |
+| UC-08 | Upload CV | Working (PDF up to 5 MB; employers open it from Applicants) |
 | UC-09 | View Student Dashboard | Working |
 | UC-10 | Browse and Search Opportunities | Working (filters, sort by best match, paging) |
 | UC-11 | View Opportunity Details | Working |
@@ -146,20 +174,41 @@ Every use case marked Working below is implemented end to end (UI, API, database
 | UC-19 | View My Listings | Working |
 | UC-20 | View Applicants | Working |
 | UC-21 | Update Application Status | Working |
-| UC-22 | Send Status Notification | Not built (deferred); status changes work, no email is sent |
+| UC-22 | Send Status Notification | Working (in-app notice; email deferred) |
 | UC-23 | View Employer Dashboard | Working (stretch) |
 | UC-24 | Review Listings | Working |
 | UC-25 | Approve Listing | Working |
 | UC-26 | Remove Listing | Working |
-| UC-27 | Manage User Accounts | Not built (deferred) |
-| UC-28 | View Platform Statistics | Not built (deferred); admin home is the Listings page |
+| UC-27 | Manage User Accounts | Working (search, suspend, reactivate, delete) |
+| UC-28 | View Platform Statistics | Working (administrator home page) |
+| UC-29 | Review Workplace | Working (internships after 30 days, projects when finished) |
+| UC-30 | View Company Reviews | Working |
+| UC-31 | Track Skill Progress | Working |
+| UC-32 | Manage Learning Goals | Working |
+| UC-33 | Follow Career Roadmap | Working (6 curated careers) |
+| UC-34 | Manage CV Items | Working |
+| UC-35 | Generate and Export CV | Working (PDF via the browser's Save as PDF) |
+| UC-36 | Share Public Portfolio | Working (off by default) |
+| UC-37 | View Public Portfolio | Working (no login) |
+| UC-38 | Filter Applicants | Working |
+| UC-39 | Compare Candidates | Working (2 to 4 side by side) |
+| UC-40 | Invite to Interview | Working (up to 5 times) |
+| UC-41 | Respond to Interview Invitation | Working |
+| UC-42 | Manage Interviews | Working (new times, cancel, complete, history) |
+| UC-43 | Give Performance Feedback | Working (opens when the placement ends) |
+| UC-44 | Choose Feedback Visibility | Working (hidden by default) |
+| UC-45 | View Notifications | Working (bell, refreshed every minute) |
+| UC-46 | View Calendar | Working (month and agenda views) |
+| UC-47 | Export Calendar | Working (.ics for Google Calendar, Outlook, Apple Calendar) |
 
-Known limits of this first version: accounts are active immediately (no email verification), no email is sent, and the system is designed for local use with a few dozen users.
+Known limits of this version: it is designed for a small deployment (a few dozen users), and sending real email needs an SMTP account such as Gmail (500 emails a day); without one, emails go to Mailpit.
 
 ## Project layout
 
 ```
-docker-compose.yml           Runs database, API and web client together
+docker-compose.yml           Runs database, API, web client and Mailpit together
+run_docker.bat / stop_docker.bat  Start and stop the Docker version on Windows
+.env.example                 Optional settings for Docker (copy to .env)
 .github/workflows/ci.yml     GitHub Actions: backend and frontend tests on every push
 backend/    FastAPI app (app/routers, app/services/matching.py), Alembic migrations, tests
 frontend/   React app (src/pages, src/components, src/api.ts), tests

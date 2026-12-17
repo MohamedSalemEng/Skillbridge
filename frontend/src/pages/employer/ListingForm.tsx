@@ -8,7 +8,15 @@ interface PickedSkill {
   skill_id: number
   name: string
   weight: number
+  min_level: number
 }
+
+const LEVEL_OPTIONS = [
+  [1, 'Any level'],
+  [2, 'Intermediate+'],
+  [3, 'Advanced+'],
+  [4, 'Expert'],
+] as const
 
 export function validateListing(f: { title: string; location: string; duration: string; deadline: string; positions: string; description: string }, skills: PickedSkill[], today = new Date()) {
   const errors: Record<string, string> = {}
@@ -48,11 +56,13 @@ function SkillPicker({ picked, onChange, error }: { picked: PickedSkill[]; onCha
   return (
     <div>
       <p className="mb-1 text-sm font-medium">Required skills</p>
-      <p className="mb-2 text-xs text-muted">Importance: 1 = nice to have, 5 = essential. The match score uses these weights.</p>
+      <p className="mb-2 text-xs text-muted">
+        Importance: 1 = nice to have, 5 = essential. Minimum level: students below it get partial credit in the match score.
+      </p>
       {picked.length > 0 && (
         <ul className="mb-3 divide-y divide-line rounded-lg border border-line">
           {picked.map((p) => (
-            <li key={p.skill_id} className="flex items-center justify-between gap-3 px-3 py-2">
+            <li key={p.skill_id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3 py-2">
               <span className="text-sm font-medium">{p.name}</span>
               <span className="flex items-center gap-2">
                 <label className="flex items-center gap-1.5 text-xs text-muted">
@@ -61,12 +71,25 @@ function SkillPicker({ picked, onChange, error }: { picked: PickedSkill[]; onCha
                     aria-label={`Importance of ${p.name}`}
                     value={p.weight}
                     onChange={(e) => onChange(picked.map((x) => (x.skill_id === p.skill_id ? { ...x, weight: Number(e.target.value) } : x)))}
-                    className="w-16 py-1"
+                    className="!w-16 py-1"
                   >
                     {[1, 2, 3, 4, 5].map((w) => (
                       <option key={w} value={w}>
                         {w}
                       </option>
+                    ))}
+                  </Select>
+                </label>
+                <label className="flex items-center gap-1.5 text-xs text-muted">
+                  Level
+                  <Select
+                    aria-label={`Minimum level of ${p.name}`}
+                    value={p.min_level}
+                    onChange={(e) => onChange(picked.map((x) => (x.skill_id === p.skill_id ? { ...x, min_level: Number(e.target.value) } : x)))}
+                    className="!w-36 py-1"
+                  >
+                    {LEVEL_OPTIONS.map(([v, label]) => (
+                      <option key={v} value={v}>{label}</option>
                     ))}
                   </Select>
                 </label>
@@ -88,7 +111,7 @@ function SkillPicker({ picked, onChange, error }: { picked: PickedSkill[]; onCha
               {have.has(s.id) ? (
                 <span className="text-xs text-muted">Added</span>
               ) : (
-                <Button type="button" variant="ghost" aria-label={`Add ${s.name}`} onClick={() => { onChange([...picked, { skill_id: s.id, name: s.name, weight: 3 }]); setText('') }}>
+                <Button type="button" variant="ghost" aria-label={`Add ${s.name}`} onClick={() => { onChange([...picked, { skill_id: s.id, name: s.name, weight: 3, min_level: 1 }]); setText('') }}>
                   Add
                 </Button>
               )}
@@ -117,7 +140,7 @@ export default function ListingForm() {
     const l = existing.data
     if (l) {
       setForm({ title: l.title, type: l.type, location: l.location, duration: l.duration, deadline: l.deadline, positions: String(l.positions), description: l.description })
-      setPicked(l.skills.map((s) => ({ skill_id: s.skill_id, name: s.name, weight: s.weight })))
+      setPicked(l.skills.map((s) => ({ skill_id: s.skill_id, name: s.name, weight: s.weight, min_level: s.min_level })))
     }
   }, [existing.data])
 
@@ -140,7 +163,7 @@ export default function ListingForm() {
     const found = validateListing(form, picked)
     setErrors(found)
     if (Object.keys(found).length) return
-    const body = { ...form, positions: Number(form.positions), skills: picked.map(({ skill_id, weight }) => ({ skill_id, weight })) }
+    const body = { ...form, positions: Number(form.positions), skills: picked.map(({ skill_id, weight, min_level }) => ({ skill_id, weight, min_level })) }
     setSaving(true)
     try {
       const savedId = editing ? Number(id) : (await api.createListing(body)).id

@@ -1,0 +1,21 @@
+' Notation of the course lecture (Sommerville, Chapter 5): three compartments, plain attribute
+' names, operations written "name ( )", verb labels and multiplicities on associations.
+skinparam dpi 150
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor white
+  BorderColor #2E9BD6
+  BorderThickness 1.6
+  ArrowColor #333333
+  ArrowThickness 1.1
+  FontStyle normal
+  FontSize 14
+}
+skinparam nodesep 55
+skinparam ranksep 70
+hide circle
+hide stereotype

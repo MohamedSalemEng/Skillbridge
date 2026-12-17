@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
-import { api } from '../../api'
+import { LEVEL_NAME, api } from '../../api'
 import { ButtonLink, Card, ErrorBox, ListingBadge, PageHeader, SkillChip, Spinner, TYPE_LABEL, formatDate, useLoad } from '../../components/ui'
 
 const IMPORTANCE: Record<number, string> = { 1: 'Nice to have', 2: 'Useful', 3: 'Important', 4: 'Very important', 5: 'Essential' }
@@ -61,7 +61,10 @@ export default function ListingDetails() {
             {skills.map((s) => (
               <li key={s.skill_id} className="flex items-center justify-between gap-3 py-2 text-sm">
                 <SkillChip name={s.name} />
-                <span className="text-muted">{IMPORTANCE[s.weight]} ({s.weight}/5)</span>
+                <span className="text-right text-muted">
+                  {IMPORTANCE[s.weight]} ({s.weight}/5)
+                  <span className="block text-xs">{s.min_level > 1 ? `${LEVEL_NAME[s.min_level]} level or higher` : 'Any level'}</span>
+                </span>
               </li>
             ))}
           </ul>

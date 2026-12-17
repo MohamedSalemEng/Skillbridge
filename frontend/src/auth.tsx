@@ -12,7 +12,7 @@ const AuthContext = createContext<AuthValue | null>(null)
 export const HOME: Record<Role, string> = {
   student: '/student',
   employer: '/employer',
-  admin: '/admin/listings',
+  admin: '/admin',
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

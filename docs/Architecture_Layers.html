@@ -1,0 +1,60 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;background:#fff;color:#1F3A5F}
+.wrap{width:1500px;padding:40px 50px 30px}
+h1{font-size:34px;margin:0 0 6px;color:#24395C}
+.sub{font-size:17px;color:#5A6B82;margin-bottom:26px}
+.row{display:grid;grid-template-columns:360px 1fr;background:#E3EDEA;align-items:center;min-height:96px}
+.row.data{background:#CDEADF}
+.name{font-weight:700;font-size:23px;padding:18px 26px}
+.name small{display:block;font-weight:400;font-size:15px;color:#5A6B82;margin-top:4px}
+.comps{display:flex;flex-wrap:wrap;gap:10px;padding:16px 20px 16px 0}
+.c{background:#fff;border:1.6px solid #2E9BD6;border-radius:6px;padding:7px 12px;font-size:17px;color:#1F3A5F}
+.c b{display:block;font-size:17px}
+.c i{font-style:normal;font-size:13.5px;color:#5A6B82}
+.arrow{text-align:center;font-size:24px;line-height:30px;color:#1F3A5F;padding-left:360px}
+.side{display:grid;grid-template-columns:1fr 290px;gap:18px}
+.ext{border:1.6px dashed #2E9BD6;border-radius:8px;padding:14px;background:#F7FAFC;font-size:16px}
+.ext h3{margin:0 0 10px;font-size:19px}
+.ext .c{margin-bottom:10px}
+.note{font-size:16px;margin-top:12px;color:#33475F}
+</style></head><body><div class="wrap">
+<h1>SkillBridge layered architecture</h1>
+<div class="sub">Based on the generic information system architecture (Sommerville, Figure 6.18). Arrows show calls to the layer below.</div>
+<div class="side"><div>
+<div class="row"><div class="name">User interface<small>React 19 + TypeScript (browser)</small></div><div class="comps">
+ <div class="c"><b>Student UI</b><i>opportunities, applications, My growth, CV builder, calendar</i></div>
+ <div class="c"><b>Employer UI</b><i>listings, applicants, compare, interviews, feedback</i></div>
+ <div class="c"><b>Admin UI</b><i>dashboard, listing approval, users</i></div>
+ <div class="c"><b>Public portfolio page</b><i>shared link, no login</i></div>
+</div></div>
+<div class="arrow">↓ <span style="font-size:15px;color:#5A6B82">HTTPS + JSON (api.ts, JWT in header)</span></div>
+<div class="row"><div class="name">User communications<small>FastAPI routers + deps</small></div><div class="comps">
+ <div class="c"><b>Authentication &amp; authorization</b><i>JWT login, role checks, token version</i></div>
+ <div class="c"><b>Request validation</b><i>Pydantic schemas (forms)</i></div>
+ <div class="c"><b>API routers</b><i>auth, opportunities, applications, interviews, growth, portfolio, cv, admin …</i></div>
+ <div class="c"><b>Notification manager</b><i>in-app notifications</i></div>
+ <div class="c"><b>Email manager</b><i>verification, password reset</i></div>
+</div></div>
+<div class="arrow">↓</div>
+<div class="row"><div class="name">Information retrieval &amp; modification<small>services + router logic</small></div><div class="comps">
+ <div class="c"><b>Listing search &amp; filter</b><i>listings service</i></div>
+ <div class="c"><b>Skill matching</b><i>match score, missing skills</i></div>
+ <div class="c"><b>Application &amp; interview management</b></div>
+ <div class="c"><b>Skills, goals &amp; career roadmap</b></div>
+ <div class="c"><b>Portfolio &amp; CV generator</b></div>
+ <div class="c"><b>Reviews &amp; feedback</b></div>
+ <div class="c"><b>Listing moderation</b><i>admin approval</i></div>
+</div></div>
+<div class="arrow">↓</div>
+<div class="row data"><div class="name">Data management<small>transactions and database</small></div><div class="comps">
+ <div class="c"><b>Transaction management</b><i>SQLAlchemy sessions, commit / rollback</i></div>
+ <div class="c"><b>Schema migrations</b><i>Alembic</i></div>
+ <div class="c"><b>PostgreSQL 16 database</b><i>25 tables (users, opportunities, applications …)</i></div>
+</div></div>
+</div>
+<div class="ext"><h3>External services</h3>
+ <div class="c"><b>SMTP mail server</b><i>Gmail, or Mailpit when run locally; used by the Email manager</i></div>
+ <div class="c"><b>Docker Compose</b><i>runs the database, API, web client and Mailpit as containers</i></div>
+ <div class="c"><b>GitHub Actions CI</b><i>runs backend and frontend tests on every push</i></div>
+</div></div>
+</div></body></html>

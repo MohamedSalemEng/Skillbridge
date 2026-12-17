@@ -30,6 +30,7 @@ def create_access_token(user: User) -> str:
     payload = {
         "sub": str(user.id),
         "role": user.role.value,
+        "ver": user.token_version or 0,
         "iat": now,
         "exp": now + timedelta(minutes=settings.jwt_expire_minutes),
     }

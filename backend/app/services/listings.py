@@ -24,47 +24,63 @@ def company_name(opp: Opportunity) -> str:
 
 def required_skills(opp: Opportunity) -> list[RequiredSkill]:
     return [
-        RequiredSkill(skill_id=s.skill_id, name=s.skill.name, weight=s.weight)
+        RequiredSkill(skill_id=s.skill_id, name=s.skill.name, weight=s.weight, min_level=s.min_level)
         for s in sorted(opp.skills, key=lambda s: (-s.weight, s.skill.name))
     ]
 
 
-def student_skill_ids(db: Session, student_id: int) -> set[int]:
-    rows = db.execute(select(StudentSkill.skill_id).where(StudentSkill.student_id == student_id))
-    return {r[0] for r in rows}
+def student_skill_levels(db: Session, student_id: int) -> dict[int, int]:
+    """{skill_id: level} for one student."""
+    rows = db.execute(select(StudentSkill.skill_id, StudentSkill.level).where(StudentSkill.student_id == student_id))
+    return {sid: level for sid, level in rows}
 
 
-def match_for(opp: Opportunity, skill_ids: set[int]) -> MatchResult:
-    return compute_match(skill_ids, required_skills(opp))
+# Older name kept for callers that only test membership ("skill_id in ...").
+student_skill_ids = student_skill_levels
+
+
+def match_for(opp: Opportunity, levels: dict[int, int]) -> MatchResult:
+    return compute_match(levels, required_skills(opp))
 
 
 def match_out(result: MatchResult) -> MatchOut:
-    def conv(items):
-        return [MatchedSkillOut(skill_id=r.skill_id, name=r.name, weight=r.weight) for r in items]
+    def conv(items, levels=None):
+        return [
+            MatchedSkillOut(skill_id=r.skill_id, name=r.name, weight=r.weight, min_level=r.min_level,
+                            your_level=None if levels is None else levels[i])
+            for i, r in enumerate(items)
+        ]
 
     return MatchOut(
         score=result.score,
         matched=conv(result.matched),
+        partial=conv([p.skill for p in result.partial], [p.level for p in result.partial]),
         missing=conv(result.missing),
-        matched_weight=result.matched_weight,
+        matched_weight=round(float(result.matched_weight), 2),
         total_weight=result.total_weight,
         explanation=result.explanation,
     )
 
 
-def skills_out(opp: Opportunity, skill_ids: set[int] | None = None) -> list[RequiredSkillOut]:
-    return [
-        RequiredSkillOut(
-            skill_id=r.skill_id,
-            name=r.name,
-            weight=r.weight,
-            matched=None if skill_ids is None else r.skill_id in skill_ids,
+def skills_out(opp: Opportunity, levels: dict[int, int] | None = None) -> list[RequiredSkillOut]:
+    out = []
+    for r in required_skills(opp):
+        mine = None if levels is None else levels.get(r.skill_id)
+        out.append(
+            RequiredSkillOut(
+                skill_id=r.skill_id,
+                name=r.name,
+                weight=r.weight,
+                min_level=r.min_level,
+                matched=None if levels is None else (mine is not None and mine >= r.min_level),
+                partial=mine is not None and mine < r.min_level,
+                your_level=mine,
+            )
         )
-        for r in required_skills(opp)
-    ]
+    return out
 
 
-def card_out(opp: Opportunity, skill_ids: set[int]) -> OpportunityCardOut:
+def card_out(opp: Opportunity, skill_ids: dict[int, int]) -> OpportunityCardOut:
     """A listing as a student sees it in a list: details plus the student's match."""
     return OpportunityCardOut(
         id=opp.id,

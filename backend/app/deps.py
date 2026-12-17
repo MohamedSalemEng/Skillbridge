@@ -46,6 +46,9 @@ def get_current_user(
     user = db.get(User, user_id)
     if user is None or not user.is_active or not host_allows(user.role, request):
         raise HTTPException(401, "Invalid or expired token")
+    # A token issued before the password was reset no longer works (FR-06).
+    if payload.get("ver", 0) != (user.token_version or 0):
+        raise HTTPException(401, "Invalid or expired token")
     return user
 
 

@@ -1,0 +1,108 @@
+@startuml ClassDiagram_B_Growth
+!include _lecture_style.iuml
+title Class diagram (b): student growth, CV and portfolio
+
+class Student {
+  University
+  Major
+  Graduation year
+  Career goals
+  Interests
+  --
+  updateProfile ( )
+  setCareer ( )
+}
+class Skill {
+  Name
+  --
+}
+class "Skill level" as SkillLevel {
+  Level
+  --
+  changeLevel ( )
+  history ( )
+}
+class "Learning goal" as Goal {
+  Target level
+  Target date
+  Achieved on
+  --
+  set ( )
+  achieve ( )
+}
+class Career {
+  Name
+  Description
+  --
+  roadmap ( )
+  readiness ( )
+}
+class "Roadmap skill" as CareerSkill {
+  Milestone
+  Target level
+  --
+}
+class Portfolio {
+  Public
+  Link code
+  --
+  generateCV ( )
+  exportPDF ( )
+  share ( )
+}
+class "CV item" as CvItem {
+  Title
+  Description
+  Dates
+  --
+  add ( )
+  edit ( )
+  remove ( )
+}
+class Project {
+  Link
+  Skills used
+}
+class Certificate {
+  Issuer
+  Issued on
+  Link
+}
+class Experience {
+  Organization
+  Role
+}
+class "Uploaded CV" as UploadedCv {
+  File name
+  Size
+  Uploaded on
+  --
+  upload ( )
+  open ( )
+  remove ( )
+}
+class "Performance feedback" as Feedback {
+  Rating
+  Strengths
+  Would rehire
+  Visible
+  --
+  show ( )
+  hide ( )
+}
+
+Student "1" -- "0..*" SkillLevel : has
+SkillLevel "0..*" -- "1" Skill : of
+Student "1" -- "0..*" Goal : sets
+Goal "0..*" -- "1" Skill : targets
+Student "0..*" -- "0..1" Career : follows
+Career "1" -- "1..*" CareerSkill : needs
+CareerSkill "0..*" -- "1" Skill : of
+Student "1" -- "1" Portfolio : owns
+Portfolio "1" o-- "0..*" CvItem
+Portfolio "1" o-- "0..1" UploadedCv
+Portfolio "1" o-- "0..*" Feedback : shows-visible
+CvItem <|-- Project
+CvItem <|-- Certificate
+CvItem <|-- Experience
+@enduml

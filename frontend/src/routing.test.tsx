@@ -25,7 +25,7 @@ function renderAt(path: string) {
             <Route path="/employer" element={<PortalLayout role="employer" />}>
               <Route index element={<p>employer home</p>} />
             </Route>
-            <Route path="/admin/listings" element={<p>admin home</p>} />
+            <Route path="/admin" element={<p>admin home</p>} />
           </Routes>
         </ToastProvider>
       </AuthProvider>
@@ -60,8 +60,8 @@ describe('role-based routing (FR-03)', () => {
     setSession('employer')
     renderAt('/employer')
     const nav = screen.getByRole('navigation', { name: 'Main' })
-    expect(nav).toHaveTextContent('Post opportunity')
-    expect(nav).not.toHaveTextContent('My applications')
+    expect(nav).toHaveTextContent('New listing')
+    expect(nav).not.toHaveTextContent('My growth')
   })
 })
 

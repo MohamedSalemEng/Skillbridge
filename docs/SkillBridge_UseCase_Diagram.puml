@@ -23,6 +23,7 @@ actor "Student" as S
 actor "Employer" as E
 actor "Administrator" as A
 actor "Email Service" as ES
+actor "Visitor" as V
 
 U <|-- S
 U <|-- E
@@ -44,6 +45,15 @@ rectangle "SkillBridge" {
   usecase "UC-12 Calculate\nMatch Score" as UC12
   usecase "UC-13 Apply to\nOpportunity" as UC13
   usecase "UC-14 Track My\nApplications" as UC14
+  usecase "UC-29 Review\nWorkplace" as UC29
+  usecase "UC-30 View Company\nReviews" as UC30
+  usecase "UC-31 Track Skill\nProgress" as UC31
+  usecase "UC-32 Manage Learning\nGoals" as UC32
+  usecase "UC-33 Follow Career\nRoadmap" as UC33
+  usecase "UC-34 Manage CV\nItems" as UC34
+  usecase "UC-35 Generate and\nExport CV" as UC35
+  usecase "UC-36 Share Public\nPortfolio" as UC36
+  usecase "UC-37 View Public\nPortfolio" as UC37
 
   usecase "UC-15 Manage\nCompany Profile" as UC15
   usecase "UC-16 Post\nOpportunity" as UC16
@@ -54,6 +64,16 @@ rectangle "SkillBridge" {
   usecase "UC-21 Update Application\nStatus" as UC21
   usecase "UC-22 Send Status\nNotification" as UC22
   usecase "UC-23 View Employer\nDashboard" as UC23
+  usecase "UC-38 Filter\nApplicants" as UC38
+  usecase "UC-39 Compare\nCandidates" as UC39
+  usecase "UC-40 Invite to\nInterview" as UC40
+  usecase "UC-41 Respond to\nInterview Invitation" as UC41
+  usecase "UC-42 Manage\nInterviews" as UC42
+  usecase "UC-43 Give Performance\nFeedback" as UC43
+  usecase "UC-44 Choose Feedback\nVisibility" as UC44
+  usecase "UC-45 View\nNotifications" as UC45
+  usecase "UC-46 View\nCalendar" as UC46
+  usecase "UC-47 Export\nCalendar" as UC47
 
   usecase "UC-24 Review\nListings" as UC24
   usecase "UC-25 Approve\nListing" as UC25
@@ -77,6 +97,16 @@ S -- UC10
 S -- UC11
 S -- UC13
 S -- UC14
+S -- UC29
+S -- UC30
+E -- UC30
+S -- UC31
+S -- UC32
+S -- UC33
+S -- UC34
+S -- UC35
+S -- UC36
+V -- UC37
 
 E -- UC15
 E -- UC16
@@ -86,6 +116,19 @@ E -- UC19
 E -- UC20
 E -- UC21
 E -- UC23
+E -- UC38
+E -- UC39
+E -- UC40
+E -- UC42
+E -- UC43
+E -- UC45
+S -- UC41
+S -- UC42
+S -- UC44
+S -- UC45
+S -- UC46
+E -- UC46
+UC47 .> UC46 : <<extend>>
 
 A -- UC24
 A -- UC25
@@ -95,7 +138,6 @@ A -- UC28
 
 UC04 -- ES
 UC05 -- ES
-UC22 -- ES
 
 ' ---- Extend: from the extending use case to the base use case ----
 UC02 <.. UC05 : <<extend>>

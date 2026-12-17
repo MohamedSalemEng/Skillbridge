@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApiError, api } from '../../api'
 import { useToast } from '../../components/toast'
-import { Button, ButtonLink, Card, EmptyState, ErrorBox, MatchBadge, SkillChip, Spinner, TYPE_LABEL, formatDate, useLoad } from '../../components/ui'
+import { Stars } from '../../components/Stars'
+import { Button, ButtonLink, Card, EmptyState, ErrorBox, MatchBadge, SkillChip, skillTone, Spinner, TYPE_LABEL, formatDate, useLoad } from '../../components/ui'
 
 export default function OpportunityDetails() {
   const { id } = useParams()
@@ -56,6 +57,17 @@ export default function OpportunityDetails() {
           </div>
           <h1 className="mt-2 text-2xl font-bold tracking-tight">{data.title}</h1>
           <p className="text-muted">{data.company_name}</p>
+          <Link to={`/student/companies/${data.employer_id}/reviews`} className="mt-1 inline-flex items-center gap-1.5 text-sm hover:underline">
+            {data.company_review_count ? (
+              <>
+                <Stars value={data.company_rating ?? 0} />
+                <span className="font-semibold">{data.company_rating?.toFixed(1)}</span>
+                <span className="text-muted">({data.company_review_count} {data.company_review_count === 1 ? 'review' : 'reviews'} from students)</span>
+              </>
+            ) : (
+              <span className="text-muted">No workplace reviews yet</span>
+            )}
+          </Link>
           <p className={`mt-3 text-sm ${data.deadline_passed ? 'font-semibold text-red-700' : 'text-muted'}`}>
             {data.deadline_passed ? 'Deadline passed on ' : 'Apply by '}
             {formatDate(data.deadline)}
@@ -77,7 +89,7 @@ export default function OpportunityDetails() {
             <h2 className="mt-5 text-sm font-semibold">Required skills <span className="font-normal text-muted">(number = importance, 1–5)</span></h2>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {data.skills.map((s) => (
-                <SkillChip key={s.skill_id} name={s.name} weight={s.weight} tone={s.matched ? 'have' : 'missing'} />
+                <SkillChip key={s.skill_id} name={s.name} weight={s.weight} tone={skillTone(s)} minLevel={s.min_level} yourLevel={s.your_level} />
               ))}
             </div>
             {match.missing.length > 0 && (

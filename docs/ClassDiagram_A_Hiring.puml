@@ -1,0 +1,165 @@
+@startuml ClassDiagram_A_Hiring
+!include _lecture_style.iuml
+title Class diagram (a): accounts, opportunities, applications and hiring
+
+class User {
+  Name
+  Email
+  Password
+  Role
+  Active
+  Email verified
+  --
+  register ( )
+  logIn ( )
+  logOut ( )
+  verifyEmail ( )
+  resetPassword ( )
+}
+class Student {
+  University
+  Major
+  Graduation year
+  Career goals
+  Interests
+  --
+  updateProfile ( )
+  apply ( )
+  trackApplications ( )
+}
+class Employer {
+  Company name
+  Industry
+  Size
+  Website
+  Location
+  --
+  updateCompany ( )
+  postOpportunity ( )
+  viewApplicants ( )
+  compareCandidates ( )
+}
+class Administrator {
+  --
+  approveListing ( )
+  removeListing ( )
+  suspendUser ( )
+  viewStatistics ( )
+}
+class Skill {
+  Name
+  --
+}
+class "Skill level" as SkillLevel {
+  Level
+  --
+  changeLevel ( )
+}
+class "Required skill" as RequiredSkill {
+  Weight
+  Minimum level
+  --
+}
+class Opportunity {
+  Title
+  Type
+  Description
+  Location
+  Duration
+  Deadline
+  Positions
+  Status
+  --
+  submit ( )
+  edit ( )
+  close ( )
+  approve ( )
+  remove ( )
+}
+class Application {
+  Status
+  Applied on
+  Accepted on
+  --
+  apply ( )
+  changeStatus ( )
+  matchScore ( )
+}
+class "Match result" as MatchResult {
+  Score
+  Matched skills
+  Partial skills
+  Missing skills
+  Explanation
+  --
+  calculate ( )
+}
+class Interview {
+  Type
+  Location
+  Length
+  Note
+  Status
+  Scheduled at
+  --
+  invite ( )
+  confirm ( )
+  askOtherTimes ( )
+  offerNewTimes ( )
+  cancel ( )
+  complete ( )
+}
+class "Time slot" as TimeSlot {
+  Starts at
+  --
+}
+class "Workplace review" as Review {
+  Rating
+  Would recommend
+  Comment
+  --
+  submit ( )
+}
+class "Performance feedback" as Feedback {
+  Rating
+  Technical
+  Communication
+  Teamwork
+  Reliability
+  Strengths
+  Improvements
+  Would rehire
+  Visible
+  --
+  give ( )
+  show ( )
+  hide ( )
+}
+class Notification {
+  Text
+  Link
+  Created on
+  Read
+  --
+  markRead ( )
+}
+
+User <|-- Student
+User <|-- Employer
+User <|-- Administrator
+
+Student "1" -- "0..*" SkillLevel : has
+SkillLevel "0..*" -- "1" Skill : of
+Employer "1" -- "0..*" Opportunity : posts
+Administrator "0..1" -- "0..*" Opportunity : approves
+Opportunity "1" -- "1..*" RequiredSkill : requires
+RequiredSkill "0..*" -- "1" Skill : of
+Student "1" -- "0..*" Application : submits
+Application "0..*" -- "1" Opportunity : for
+Application "1" -- "1" MatchResult : scored-by
+Application "1" -- "0..*" Interview : leads-to
+Interview "1" o-- "1..5" TimeSlot
+Application "1" -- "0..1" Review : reviewed-in
+Application "1" -- "0..1" Feedback : evaluated-in
+User "1" -- "0..*" Notification : receives
+@enduml

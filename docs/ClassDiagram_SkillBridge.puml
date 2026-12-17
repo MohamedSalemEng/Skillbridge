@@ -1,0 +1,89 @@
+@startuml ClassDiagram_SkillBridge
+!include _lecture_style.iuml
+skinparam nodesep 60
+skinparam ranksep 65
+title SkillBridge class diagram
+
+class User {
+  Name
+  Email
+  Password
+  Role
+  --
+  register ( )
+  logIn ( )
+  resetPassword ( )
+}
+class Student {
+  University
+  Major
+  --
+  apply ( )
+  buildPortfolio ( )
+}
+class Employer {
+  Company name
+  Industry
+  --
+  postListing ( )
+  reviewApplicants ( )
+}
+class Administrator {
+  --
+  approveListing ( )
+  suspendUser ( )
+}
+class Skill {
+  Name
+}
+class Opportunity {
+  Title
+  Type
+  Deadline
+  Status
+  --
+  submit ( )
+  close ( )
+}
+class Application {
+  Status
+  Applied on
+  --
+  changeStatus ( )
+  matchScore ( )
+}
+class Interview {
+  Date and time
+  Mode
+  Status
+  --
+  invite ( )
+  confirm ( )
+}
+class Review {
+  Rating
+  Comment
+  --
+  submit ( )
+}
+class Notification {
+  Text
+  Read
+  --
+  markRead ( )
+}
+
+User <|-- Student
+User <|-- Employer
+User <|-- Administrator
+
+Student "0..*" - "0..*" Skill : has >
+Skill "1..*" -- "0..*" Opportunity : < requires
+Employer "1" -- "0..*" Opportunity : posts >
+Administrator "0..1" -- "0..*" Opportunity : approves >
+Student "1" -- "0..*" Application : submits >
+Application "0..*" -- "1" Opportunity : for >
+Application "1" -- "0..*" Interview : leads to >
+Application "1" -- "0..1" Review : reviewed in >
+User "1" -- "0..*" Notification : receives >
+@enduml
