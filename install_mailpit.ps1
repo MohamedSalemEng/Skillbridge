@@ -24,6 +24,18 @@ if (-not (Test-Path $exe)) {
 }
 Write-Host "Mailpit is in $dir"
 
+# Set the Gmail account aside, or the next start would switch back to it. Rename the file to email.env to use it again.
+$account = Join-Path $root "email.env"
+if (Test-Path $account) {
+  Move-Item -Force $account "$account.off"
+  Write-Host "Real email is switched off (account kept in email.env.off)." -ForegroundColor Yellow
+}
+$dockerEnv = Join-Path $root ".env"
+if (Test-Path $dockerEnv) {
+  $rest = @(Get-Content $dockerEnv | Where-Object { $_ -notmatch '^(SMTP_[A-Z]+|DEV_MAILBOX|MAIL_VIEWER_URL)=' })
+  if ($rest.Count) { $rest | Set-Content -Encoding ascii $dockerEnv } else { Remove-Item -Force $dockerEnv }
+}
+
 # Point the backend at Mailpit: replace any earlier email lines in backend\.env.
 $envFile = Join-Path $root "backend\.env"
 if (Test-Path $envFile) {

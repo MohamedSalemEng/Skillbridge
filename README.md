@@ -1,6 +1,6 @@
 # SkillBridge – Smart Internship and Project Matching Platform
 
-CSE 321 Software Engineering, Deliverable 03 (first implementation).
+CSE 321 Software Engineering project.
 Locally hosted web app: React + TypeScript + Tailwind (frontend), FastAPI (backend), PostgreSQL, JWT authentication.
 
 ## What you need
@@ -22,17 +22,17 @@ docker compose up --build
 | Website | http://localhost:8080 |
 | Admin site | http://admin.localhost:8080 |
 | API docs | http://localhost:8000/docs |
-| Emails (Mailpit) | http://localhost:8025 |
+| Emails, only without a Gmail account (Mailpit) | http://localhost:8025 |
 
 Demo accounts and the demo script below work the same. `docker compose down -v` also deletes the database.
 
-**Settings.** Optional values go in a `.env` file next to `docker-compose.yml`; `.env.example` lists them (`POSTGRES_PASSWORD`, `JWT_SECRET`, `SEED_PASSWORD`, `SEED_DEMO=0` to skip demo data). Without it, emails go to the Mailpit container. To send real email, add the `SMTP_*` lines there; `run_docker.bat` does this for you by copying them from `backend\.env` when that file uses a real mail server. Delete `.env` to go back to Mailpit. The file is in `.gitignore`, so the password is never pushed.
+**Settings.** Optional values go in a `.env` file next to `docker-compose.yml`; `.env.example` lists them (`POSTGRES_PASSWORD`, `JWT_SECRET`, `SEED_PASSWORD`, `SEED_DEMO=0` to skip demo data). On Windows, `run_docker.bat` adds the Gmail account to it (see *Email* below). With plain `docker compose up` and no `SMTP_*` lines there, emails go to the Mailpit container and are not delivered. The file is in `.gitignore`, so the password is never pushed.
 
 **Don't run both versions at once.** Docker uses ports 8000, 8080 and 8025, so close the `run_windows.bat` windows first (the script tells you if a port is busy).
 
 ## Windows shortcut
 
-If you are on Windows with Python, Node and PostgreSQL installed, double-click `setup_windows.bat` once, then `run_windows.bat` to start. The manual steps below do the same thing.
+If you are on Windows with Python, Node and PostgreSQL installed, double-click `setup_windows.bat` once, then `run_windows.bat` to start. Put `email.env` in the folder first so emails are really sent (see *Email* below). The manual steps below do the same thing.
 
 ## 1. Database
 
@@ -124,16 +124,21 @@ Password for all: the value of `SEED_PASSWORD` (default `Demo12345!`).
 14. Feedback: as **employer1**, open **Feedback** and give feedback on Youssef's finished QA project. Log in as **student2**, open **CV & portfolio** and switch the new feedback to *Shown*.
 15. Calendar: as **student1**, open **Calendar**. The confirmed interview, the placement end, the *Apply by* deadlines and the FastAPI goal appear on their days; switch to **Agenda**, turn a type off in the legend, then press **Download .ics** and open the file in your calendar app, or press **Add to Google Calendar** for a link that stays up to date (see *Google Calendar* below). Log in as **employer1** to see interviews, listing deadlines and placement dates.
 16. Your own CV: as **student1**, open **Profile** and upload any PDF under **Your own CV**. Log in as **employer1**, open **Applicants**: Mariam shows *CV attached*; press **Profile**, then **Open CV (PDF)**.
-17. Email verification: register a new student. Logging in is refused until the address is confirmed. Open http://localhost:5173/dev/mailbox, open the email and follow its link, then log in.
-18. Password reset: on Login press **Forgot password?**, enter `student1@skillbridge-demo.com`, open the reset email in the development mailbox and choose a new password.
+17. Email verification: register a new student. Logging in is refused until the address is confirmed. Open the email in that inbox and follow its link, then log in.
+18. Password reset: on Login press **Forgot password?**, enter the address you registered in step 17 (the demo addresses have no real inbox), open the reset email and choose a new password.
 19. Administration: log in on http://admin.localhost:5173. The home page shows the platform statistics; **Users** lets you search, suspend (try logging in as that user), reactivate and delete accounts.
 20. Role check: while logged in as a student, open `/employer/listings`. You are redirected to the student area.
 
 ## Email
 
-**Local inbox (Mailpit).** `setup_windows.bat` (or `install_mailpit.bat` on its own) downloads Mailpit into `tools\mailpit` and points `backend\.env` at it, and `run_windows.bat` starts it with the app. Every email SkillBridge sends (verification, password reset) then appears at http://localhost:8025, and nothing leaves your computer. With Docker, Mailpit runs as its own container on the same address.
+**Real email (Gmail).** SkillBridge sends its verification and password-reset emails through a Gmail account. The password cannot be on GitHub, so each new computer needs it once, in one of two ways:
 
-**Other options.** Any SMTP server works: set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `SMTP_FROM` in `backend/.env`. With no SMTP server at all, each email is kept in the built-in **development mailbox** at http://localhost:5173/dev/mailbox. That page shows working links, so set `DEV_MAILBOX=false` in any real deployment.
+1. **Team members:** get the file `email.env` privately from a teammate and put it in the project folder, next to `run_windows.bat`. `setup_windows.bat`, `run_windows.bat` and `run_docker.bat` find it and use it.
+2. **With another Gmail account:** without that file, the same scripts ask for a Gmail address and its 16-letter app password (made at https://myaccount.google.com/apppasswords; the account needs 2-Step Verification). They send a test email first, and save the account in `email.env` only when that works.
+
+`email_setup.bat` does the same on its own: it sends a test email, or asks for the account again when that fails. `email.env` is in `.gitignore`; never add it to GitHub. On macOS and Linux, copy the `SMTP_*` lines into `backend/.env` (or into `.env` next to `docker-compose.yml` for Docker), with `MAIL_VIEWER_URL=` left empty.
+
+**No email account.** Press Enter when a script asks for the address. Emails are then **not delivered**: they stay on this computer in Mailpit (http://localhost:8025), or in the built-in development mailbox (http://localhost:5173/dev/mailbox) when Mailpit is not installed. `install_mailpit.bat` switches back to this on purpose. The development mailbox shows working links, so set `DEV_MAILBOX=false` in any real deployment.
 
 ## Google Calendar
 

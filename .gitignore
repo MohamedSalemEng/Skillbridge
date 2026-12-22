@@ -1,6 +1,8 @@
 # secrets and local config
 .env
 *.env.local
+# Gmail account for sending email (see email_setup.ps1)
+email.env*
 
 # Python
 .venv/

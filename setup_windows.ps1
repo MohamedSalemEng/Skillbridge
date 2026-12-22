@@ -32,6 +32,8 @@ ADMIN_HOST=admin.localhost
 Set-Location ..\frontend
 npm install
 Set-Location ..
-# Local email inbox (Mailpit): downloads it once and points backend\.env at it.
-& powershell -ExecutionPolicy Bypass -File (Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) "install_mailpit.ps1")
+# Real email through Gmail: uses email.env when it is there, else asks for the account. Mailpit only when skipped.
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+& powershell -ExecutionPolicy Bypass -File (Join-Path $here "email_setup.ps1") -IfNeeded
+if ($LASTEXITCODE -ne 0) { & powershell -ExecutionPolicy Bypass -File (Join-Path $here "install_mailpit.ps1") }
 Write-Host "Setup done. Start the app with: powershell -ExecutionPolicy Bypass -File .\run_windows.ps1" -ForegroundColor Green

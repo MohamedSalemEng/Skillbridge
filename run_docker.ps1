@@ -32,20 +32,9 @@ if ($busy.Count -gt 0) {
   exit 1
 }
 
-# 3. Email settings: reuse the real SMTP settings from backend\.env, if it has them.
-$rootEnv = Join-Path $root ".env"
-$backendEnv = Join-Path $root "backend\.env"
-if (-not (Test-Path $rootEnv) -and (Test-Path $backendEnv)) {
-  $smtp = Get-Content $backendEnv | Where-Object { $_ -match '^SMTP_' }
-  $hostLine = $smtp | Where-Object { $_ -match '^SMTP_HOST=' }
-  if ($hostLine -and $hostLine -notmatch 'localhost|127\.0\.0\.1|mailpit|^SMTP_HOST=\s*$') {
-    $lines = @("# Created by run_docker.ps1 from backend\.env. Delete this file to use Mailpit instead.") + $smtp + @("MAIL_VIEWER_URL=")
-    [IO.File]::WriteAllLines($rootEnv, $lines, (New-Object Text.UTF8Encoding $false))
-    Write-Host "Docker will send real email with the settings from backend\.env." -ForegroundColor Green
-  }
-}
-if (Test-Path $rootEnv) { Write-Host "Using settings from .env (delete it to send email to Mailpit instead)." }
-else { Write-Host "Emails will go to Mailpit: http://localhost:8025" }
+# 3. Real email through Gmail: uses email.env (or backend\.env) when it is there, else asks for the account.
+& powershell -ExecutionPolicy Bypass -File (Join-Path $root "email_setup.ps1") -IfNeeded
+$realEmail = ($LASTEXITCODE -eq 0)
 
 # 4. Build and start everything in the background.
 Write-Host "Building and starting the containers (the first time takes a few minutes)..."
@@ -71,7 +60,8 @@ Write-Host "SkillBridge is running in Docker:" -ForegroundColor Green
 Write-Host "  Website:      http://localhost:8080"
 Write-Host "  Admin site:   http://admin.localhost:8080"
 Write-Host "  API docs:     http://localhost:8000/docs"
-if (-not (Test-Path $rootEnv)) { Write-Host "  Emails:       http://localhost:8025" }
+if ($realEmail) { Write-Host "  Emails:       sent to real inboxes" }
+else { Write-Host "  Emails:       NOT delivered; read them at http://localhost:8025 (run email_setup.bat to send real email)" -ForegroundColor Yellow }
 Write-Host ""
 Write-Host "Logs: docker compose logs -f backend      Stop: stop_docker.bat"
 Start-Process "http://localhost:8080"
