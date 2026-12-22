@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { api, type ApplicationStatus } from '../../api'
 import { APPLICATION_LABEL, ButtonLink, Card, EmptyState, ErrorBox, ListingBadge, PageHeader, Spinner, useLoad } from '../../components/ui'
 
-const STATUSES: ApplicationStatus[] = ['pending', 'under_review', 'shortlisted', 'accepted', 'rejected']
+const STATUSES: ApplicationStatus[] = ['pending', 'shortlisted', 'accepted', 'rejected']
 
 export default function EmployerDashboard() {
   const { data, error, loading, reload } = useLoad(() => api.employerDashboard())

@@ -168,14 +168,12 @@ export function skillTone(s: { matched: boolean | null; partial?: boolean }): 'h
 
 export const APPLICATION_LABEL: Record<ApplicationStatus, string> = {
   pending: 'Pending',
-  under_review: 'Under review',
   shortlisted: 'Shortlisted',
   accepted: 'Accepted',
   rejected: 'Rejected',
 }
 const APP_TONE: Record<ApplicationStatus, string> = {
   pending: 'bg-slate-100 text-slate-700 ring-slate-200',
-  under_review: 'bg-blue-50 text-blue-800 ring-blue-200',
   shortlisted: 'bg-violet-50 text-violet-800 ring-violet-200',
   accepted: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
   rejected: 'bg-red-50 text-red-800 ring-red-200',

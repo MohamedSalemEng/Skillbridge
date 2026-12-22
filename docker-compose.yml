@@ -26,6 +26,7 @@ services:
       SEED_DEMO: ${SEED_DEMO:-1}
       ADMIN_HOST: admin.localhost
       APP_URL: http://localhost:8080
+      PUBLIC_URL: ${PUBLIC_URL:-}    # for the Google Calendar feed link; see README "Google Calendar"
       # Email: by default it goes to the Mailpit container (read it at http://localhost:8025).
       # To send real email, put SMTP_* lines in a .env file next to this file (see .env.example);
       # run_docker.bat copies them from backend\.env for you.

@@ -12,6 +12,7 @@ from ..deps import require_student
 from ..enums import ApplicationStatus, ListingStatus
 from ..models import Application, Opportunity, OpportunitySkill, Skill, SkillLevelChange, StudentSkill, User
 from ..schemas import OpportunityCardOut, SkillAddIn, StudentProfileIn, StudentProfileOut, StudentSkillOut
+from ..services.goals import mark_if_reached
 from ..services.listings import LISTING_OPTIONS, card_out, student_skill_ids
 from .cv import cv_info
 
@@ -91,6 +92,7 @@ def add_skill(body: SkillAddIn, user: User = Depends(require_student), db: Sessi
     db.add(StudentSkill(student_id=user.id, skill_id=body.skill_id, level=body.level))
     db.add(SkillLevelChange(student_id=user.id, skill_id=body.skill_id, level=body.level))
     try:
+        mark_if_reached(db, user.id, body.skill_id, body.level)
         db.commit()
     except IntegrityError:
         db.rollback()

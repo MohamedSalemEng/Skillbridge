@@ -117,16 +117,17 @@ Password for all: the value of `SEED_PASSWORD` (default `Demo12345!`).
 7. Back as **student1**, the new listing is visible. After applying, log in as **employer1**, open **Applicants**, and change the application status (UC-21).
 8. Workplace review: as **student1**, open **Applications**. The accepted *Frontend Developer Intern* placement has a **Review workplace** button. Publish a review, then open any NileTech listing to see the company rating, or log in as **employer1** and open **Reviews**.
 9. Student growth: as **student1**, open **My growth**. Change Python's level and see the history chart; open **Career roadmap** (Backend Developer is chosen) and press *I've reached this* on a skill; open **For my target internships**.
-10. CV: open **CV & portfolio**, add a project, press **Preview**, then **Download PDF**. Turn on the public link and open it in a private browser window: no login, no email shown.
-11. Interviews: as **student1**, open the bell, select the invitation, pick a time and press **Confirm time**. Log in as **employer1**: the bell shows the confirmation and **Interviews** lists it under Upcoming.
-12. Hiring tools: as **employer1**, open **Applicants**, open **Filters** and add *Python, Advanced+*; clear it, tick both applicants and press **Compare**. Youssef's column shows feedback from DataWave Analytics, which he chose to show.
-13. Feedback: as **employer1**, open **Feedback** and give feedback on Youssef's finished QA project. Log in as **student2**, open **CV & portfolio** and switch the new feedback to *Shown*.
-14. Calendar: as **student1**, open **Calendar**. The confirmed interview, the placement end, the *Apply by* deadlines and the FastAPI goal appear on their days; switch to **Agenda**, turn a type off in the legend, then press **Download .ics** and open the file in your calendar app. Log in as **employer1** to see interviews, listing deadlines and placement dates.
-15. Your own CV: as **student1**, open **Profile** and upload any PDF under **Your own CV**. Log in as **employer1**, open **Applicants**: Mariam shows *CV attached*; press **Profile**, then **Open CV (PDF)**.
-16. Email verification: register a new student. Logging in is refused until the address is confirmed. Open http://localhost:5173/dev/mailbox, open the email and follow its link, then log in.
-17. Password reset: on Login press **Forgot password?**, enter `student1@skillbridge-demo.com`, open the reset email in the development mailbox and choose a new password.
-18. Administration: log in on http://admin.localhost:5173. The home page shows the platform statistics; **Users** lets you search, suspend (try logging in as that user), reactivate and delete accounts.
-19. Role check: while logged in as a student, open `/employer/listings`. You are redirected to the student area.
+10. Goals: open the **Goals** tab and set a goal (for example Docker, Advanced, a date in a month). Press **Show the plan**: tick a step and see the progress bar and pace change. Press **Check in now**, choose *Behind* and press **Check in**: the reply offers a realistic new date when one step a week would run past yours. A week after the last check-in the goal asks again and the bell shows a reminder; when you change the skill to the target level in **Skills & progress**, the goal is reached and lists the open listings that need it.
+11. CV: open **CV & portfolio**, add a project, press **Preview**, then **Download PDF**. If you uploaded your own PDF in **Profile**, Preview can switch to it; it is shown first while nothing has been added in Edit. Turn on the public link and open it in a private browser window: no login, no email shown.
+12. Interviews: as **student1**, open the bell, select the invitation, pick a time and press **Confirm time**. Log in as **employer1**: the bell shows the confirmation and **Interviews** lists it under Upcoming.
+13. Hiring tools: as **employer1**, open **Applicants**, open **Filters** and add *Python, Advanced+*; clear it, tick both applicants and press **Compare**. Youssef's column shows feedback from DataWave Analytics, which he chose to show.
+14. Feedback: as **employer1**, open **Feedback** and give feedback on Youssef's finished QA project. Log in as **student2**, open **CV & portfolio** and switch the new feedback to *Shown*.
+15. Calendar: as **student1**, open **Calendar**. The confirmed interview, the placement end, the *Apply by* deadlines and the FastAPI goal appear on their days; switch to **Agenda**, turn a type off in the legend, then press **Download .ics** and open the file in your calendar app, or press **Add to Google Calendar** for a link that stays up to date (see *Google Calendar* below). Log in as **employer1** to see interviews, listing deadlines and placement dates.
+16. Your own CV: as **student1**, open **Profile** and upload any PDF under **Your own CV**. Log in as **employer1**, open **Applicants**: Mariam shows *CV attached*; press **Profile**, then **Open CV (PDF)**.
+17. Email verification: register a new student. Logging in is refused until the address is confirmed. Open http://localhost:5173/dev/mailbox, open the email and follow its link, then log in.
+18. Password reset: on Login press **Forgot password?**, enter `student1@skillbridge-demo.com`, open the reset email in the development mailbox and choose a new password.
+19. Administration: log in on http://admin.localhost:5173. The home page shows the platform statistics; **Users** lets you search, suspend (try logging in as that user), reactivate and delete accounts.
+20. Role check: while logged in as a student, open `/employer/listings`. You are redirected to the student area.
 
 ## Email
 
@@ -134,18 +135,42 @@ Password for all: the value of `SEED_PASSWORD` (default `Demo12345!`).
 
 **Other options.** Any SMTP server works: set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `SMTP_FROM` in `backend/.env`. With no SMTP server at all, each email is kept in the built-in **development mailbox** at http://localhost:5173/dev/mailbox. That page shows working links, so set `DEV_MAILBOX=false` in any real deployment.
 
+## Google Calendar
+
+On **Calendar**, **Add to Google Calendar** creates a private link to your events (an .ics feed). Google Calendar subscribes to it with **Other calendars → + → From URL** and keeps checking it, so new interviews, deadlines and goal check-ins appear there without downloading anything again. The link works without logging in, so it is secret: **Replace the link** makes a new one and the old one stops working, and **Turn the link off** removes it.
+
+Google fetches the link from its own servers, so the address must be reachable from the internet. On `localhost` it is not, and the dialog says so. On Windows, **`share_windows.bat`** fixes that in one step: close the `run_windows.bat` windows, then double-click it. It downloads Cloudflare's free `cloudflared` once (into `tools\cloudflared`, which Git ignores), opens a temporary tunnel such as `https://some-random-words.trycloudflare.com` to the web client, writes that address to `PUBLIC_URL` in `backend\.env` and starts SkillBridge. No Cloudflare account is needed. The site is then also reachable from that address while the minimized cloudflared window is open and the computer is on. The address changes on every run, so add the calendar to Google again afterwards; `run_windows.bat` forgets the old address when no tunnel is running.
+
+Elsewhere (or with Docker), start a tunnel yourself and set `PUBLIC_URL` (Docker: in `.env` next to `docker-compose.yml`), then restart the API:
+
+```
+cloudflared tunnel --url http://localhost:5173      # Docker: http://localhost:8080
+PUBLIC_URL=https://<the-name-it-prints>.trycloudflare.com
+```
+
+Then create the link again. Google refreshes subscribed calendars every few hours, so a change can take a while to show there. Outlook and Apple Calendar use the **Outlook or Apple Calendar** button (a `webcal://` link) and refresh more often.
+
 ## Tests
 
 ```
 cd backend
 export TEST_DATABASE_URL=postgresql+psycopg://postgres@localhost:5432/skillbridge_test
 export JWT_SECRET=a-test-secret-that-is-long-enough-32bytes!
-pytest -q                           # 79 tests (add --cov=app for coverage)
+pytest -q                           # 96 tests (add --cov=app for coverage)
 
 cd ../frontend
-npm test                            # 45 tests
+npm test                            # 52 tests
 npm run build                       # type check and production build
 ```
+
+**System test cases (report, Chapter 11).** This script starts the real API on its own database, runs the 32 test cases TC-01 to TC-32 and writes what happened to `backend/acceptance/results.json`. It deletes and recreates the database named in the address, so that name must end in `_acceptance`; your normal database and `backend/.env` are not used.
+
+```
+cd backend
+python acceptance/run_test_cases.py --database-url postgresql+psycopg://postgres:PASSWORD@localhost:5432/skillbridge_acceptance
+```
+
+On Windows use `.venv\Scripts\python.exe`. TC-26 to TC-28 use a browser: run `pip install playwright` first and have Chrome installed; without them these three are reported as *Not run*.
 
 ## Use cases: what works
 
@@ -162,7 +187,7 @@ Every use case marked Working below is implemented end to end (UI, API, database
 | UC-07 | Manage Skills | Working |
 | UC-08 | Upload CV | Working (PDF up to 5 MB; employers open it from Applicants) |
 | UC-09 | View Student Dashboard | Working |
-| UC-10 | Browse and Search Opportunities | Working (filters, sort by best match, paging) |
+| UC-10 | Browse and Search Opportunities | Working (filters, sort by best match, paging; listings past their deadline are hidden) |
 | UC-11 | View Opportunity Details | Working |
 | UC-12 | Calculate Match Score | Working (weighted rule-based engine) |
 | UC-13 | Apply to Opportunity | Working (duplicates blocked) |
@@ -184,7 +209,7 @@ Every use case marked Working below is implemented end to end (UI, API, database
 | UC-29 | Review Workplace | Working (internships after 30 days, projects when finished) |
 | UC-30 | View Company Reviews | Working |
 | UC-31 | Track Skill Progress | Working |
-| UC-32 | Manage Learning Goals | Working |
+| UC-32 | Manage Learning Goals | Working (step plan, weekly check-ins with replies, pace, reminders, matching listings when reached) |
 | UC-33 | Follow Career Roadmap | Working (6 curated careers) |
 | UC-34 | Manage CV Items | Working |
 | UC-35 | Generate and Export CV | Working (PDF via the browser's Save as PDF) |
@@ -199,7 +224,7 @@ Every use case marked Working below is implemented end to end (UI, API, database
 | UC-44 | Choose Feedback Visibility | Working (hidden by default) |
 | UC-45 | View Notifications | Working (bell, refreshed every minute) |
 | UC-46 | View Calendar | Working (month and agenda views) |
-| UC-47 | Export Calendar | Working (.ics for Google Calendar, Outlook, Apple Calendar) |
+| UC-47 | Export Calendar | Working (.ics download, and a private feed link that Google Calendar, Outlook or Apple Calendar subscribe to) |
 
 Known limits of this version: it is designed for a small deployment (a few dozen users), and sending real email needs an SMTP account such as Gmail (500 emails a day); without one, emails go to Mailpit.
 
@@ -208,6 +233,7 @@ Known limits of this version: it is designed for a small deployment (a few dozen
 ```
 docker-compose.yml           Runs database, API, web client and Mailpit together
 run_docker.bat / stop_docker.bat  Start and stop the Docker version on Windows
+share_windows.bat            Start on Windows with a free tunnel, for the Google Calendar feed
 .env.example                 Optional settings for Docker (copy to .env)
 .github/workflows/ci.yml     GitHub Actions: backend and frontend tests on every push
 backend/    FastAPI app (app/routers, app/services/matching.py), Alembic migrations, tests

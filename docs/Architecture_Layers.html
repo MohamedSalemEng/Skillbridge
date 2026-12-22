@@ -1,20 +1,20 @@
 <!doctype html><html><head><meta charset="utf-8"><style>
-body{margin:0;font-family:Calibri,Carlito,"Segoe UI",Arial,sans-serif;background:#fff;color:#1F3A5F}
+body{margin:0;font-family:Arial,"Liberation Sans",Helvetica,sans-serif;background:#fff;color:#111}
 .wrap{width:1500px;padding:40px 50px 30px}
-h1{font-size:34px;margin:0 0 6px;color:#24395C}
-.sub{font-size:17px;color:#5A6B82;margin-bottom:26px}
-.row{display:grid;grid-template-columns:360px 1fr;background:#E3EDEA;align-items:center;min-height:96px}
-.row.data{background:#CDEADF}
-.name{font-weight:700;font-size:23px;padding:18px 26px}
-.name small{display:block;font-weight:400;font-size:15px;color:#5A6B82;margin-top:4px}
-.comps{display:flex;flex-wrap:wrap;gap:10px;padding:16px 20px 16px 0}
-.c{background:#fff;border:1.6px solid #2E9BD6;border-radius:6px;padding:7px 12px;font-size:17px;color:#1F3A5F}
-.c b{display:block;font-size:17px}
-.c i{font-style:normal;font-size:13.5px;color:#5A6B82}
-.arrow{text-align:center;font-size:24px;line-height:30px;color:#1F3A5F;padding-left:360px}
+h1{font-size:26px;margin:0 0 6px;color:#111;text-align:center}
+.sub{font-size:15px;color:#333;margin-bottom:22px;text-align:center}
+.row{display:grid;grid-template-columns:360px 1fr;background:#fff;border:1.6px solid #333;align-items:center;min-height:96px}
+.row.data{background:#fff}
+.name{font-weight:700;font-size:21px;padding:18px 26px;color:#111;border-right:1.2px solid #999;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.name small{display:block;font-weight:400;font-size:14px;color:#444;margin-top:4px}
+.comps{display:flex;flex-wrap:wrap;gap:10px;padding:16px 20px}
+.c{background:#fff;border:1.6px solid #2E9BD6;border-radius:3px;padding:7px 12px;font-size:16px;color:#111}
+.c b{display:block;font-size:16px;font-weight:600}
+.c i{font-style:normal;font-size:13px;color:#444}
+.arrow{text-align:center;font-size:24px;line-height:30px;color:#111;padding-left:360px}
 .side{display:grid;grid-template-columns:1fr 290px;gap:18px}
-.ext{border:1.6px dashed #2E9BD6;border-radius:8px;padding:14px;background:#F7FAFC;font-size:16px}
-.ext h3{margin:0 0 10px;font-size:19px}
+.ext{border:1.6px dashed #333;border-radius:0;padding:14px;background:#fff;font-size:16px}
+.ext h3{margin:0 0 10px;font-size:18px;color:#111}
 .ext .c{margin-bottom:10px}
 .note{font-size:16px;margin-top:12px;color:#33475F}
 </style></head><body><div class="wrap">
@@ -27,7 +27,7 @@ h1{font-size:34px;margin:0 0 6px;color:#24395C}
  <div class="c"><b>Admin UI</b><i>dashboard, listing approval, users</i></div>
  <div class="c"><b>Public portfolio page</b><i>shared link, no login</i></div>
 </div></div>
-<div class="arrow">↓ <span style="font-size:15px;color:#5A6B82">HTTPS + JSON (api.ts, JWT in header)</span></div>
+<div class="arrow">↓ <span style="font-size:14px;color:#333">HTTPS + JSON (api.ts, JWT in header)</span></div>
 <div class="row"><div class="name">User communications<small>FastAPI routers + deps</small></div><div class="comps">
  <div class="c"><b>Authentication &amp; authorization</b><i>JWT login, role checks, token version</i></div>
  <div class="c"><b>Request validation</b><i>Pydantic schemas (forms)</i></div>
@@ -49,7 +49,7 @@ h1{font-size:34px;margin:0 0 6px;color:#24395C}
 <div class="row data"><div class="name">Data management<small>transactions and database</small></div><div class="comps">
  <div class="c"><b>Transaction management</b><i>SQLAlchemy sessions, commit / rollback</i></div>
  <div class="c"><b>Schema migrations</b><i>Alembic</i></div>
- <div class="c"><b>PostgreSQL 16 database</b><i>25 tables (users, opportunities, applications …)</i></div>
+ <div class="c"><b>PostgreSQL 16 database</b><i>27 tables (users, opportunities, applications …)</i></div>
 </div></div>
 </div>
 <div class="ext"><h3>External services</h3>

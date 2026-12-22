@@ -1,6 +1,7 @@
 """Opportunities: browse, details, post, edit, close, applicants
 (UC-10, UC-11, UC-16 to UC-20; FR-12 to FR-15, FR-20, FR-21, FR-25)."""
 import math
+from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -64,12 +65,12 @@ def browse(
     user: User = Depends(require_student),
     db: Session = Depends(get_db),
 ):
-    """FR-20: approved listings only; keyword, filters, sort and pages of 10."""
+    """FR-20: approved listings still open for applications; keyword, filters, sort and pages of 10."""
     stmt = (
         select(Opportunity)
         .join(User, Opportunity.employer_id == User.id)
         .join(EmployerProfile, EmployerProfile.user_id == User.id)
-        .where(Opportunity.status == ListingStatus.approved)
+        .where(Opportunity.status == ListingStatus.approved, Opportunity.deadline >= date.today())
         .options(*L.LISTING_OPTIONS)
     )
     if q.strip():
@@ -200,19 +201,22 @@ def create_listing(body: OpportunityIn, user: User = Depends(require_employer), 
 
 @router.get("/{opportunity_id}", response_model=OpportunityDetailOut)
 def details(opportunity_id: int, user: User = Depends(require_student), db: Session = Depends(get_db)):
-    """FR-21 with the match from FR-22. Only Approved and Closed listings can be opened."""
+    """FR-21 with the match from FR-22. Open listings can be opened by any student; a Closed listing or one
+    past its deadline only by a student who applied to it, so they can still see what they applied for."""
     opp = L.load_listing(db, opportunity_id)
     if not L.visible_to_students(opp):
         raise HTTPException(404, "Listing not available")
-
-    skill_ids = L.student_skill_ids(db, user.id)
-    card = L.card_out(opp, skill_ids)
     has_applied = (
         db.scalar(
             select(Application.id).where(Application.student_id == user.id, Application.opportunity_id == opp.id)
         )
         is not None
     )
+    if not has_applied and (opp.status == ListingStatus.closed or L.deadline_passed(opp)):
+        raise HTTPException(404, "Listing not available")
+
+    skill_ids = L.student_skill_ids(db, user.id)
+    card = L.card_out(opp, skill_ids)
 
     rating, review_count = company_summary(db, opp.employer_id)
 

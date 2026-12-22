@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ApiError, api, type CalendarEvent, type CalendarKind } from '../api'
+import { ApiError, api, type CalendarEvent, type CalendarFeed, type CalendarKind } from '../api'
 import { useToast } from '../components/toast'
 import { Button, ErrorBox, Modal, PageHeader, Spinner, useLoad } from '../components/ui'
 
@@ -16,13 +16,14 @@ const KIND: Record<CalendarKind, { label: string; pill: string; dot: string }> =
   placement_end: { label: 'Placement ends', pill: 'bg-sky-100 text-sky-900', dot: 'bg-sky-500' },
   review_opens: { label: 'Reviews open', pill: 'bg-violet-100 text-violet-900', dot: 'bg-violet-500' },
   goal: { label: 'Learning goals', pill: 'bg-rose-100 text-rose-900', dot: 'bg-rose-500' },
+  goal_checkin: { label: 'Goal check-ins', pill: 'border border-rose-300 bg-white text-rose-900', dot: 'border-2 border-rose-500 bg-white' },
 }
 const ONE: Record<CalendarKind, string> = {
   interview: 'Interview', interview_option: 'Offered interview time', deadline: 'Application deadline', placement_start: 'Placement start',
-  placement_end: 'Placement end', review_opens: 'Workplace review', goal: 'Learning goal',
+  placement_end: 'Placement end', review_opens: 'Workplace review', goal: 'Learning goal', goal_checkin: 'Goal check-in',
 }
 const KINDS: Record<Viewer, CalendarKind[]> = {
-  student: ['interview', 'interview_option', 'deadline', 'placement_start', 'placement_end', 'review_opens', 'goal'],
+  student: ['interview', 'interview_option', 'deadline', 'placement_start', 'placement_end', 'review_opens', 'goal', 'goal_checkin'],
   employer: ['interview', 'interview_option', 'deadline', 'placement_start', 'placement_end'],
 }
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -53,6 +54,7 @@ export default function Calendar({ viewer }: { viewer: Viewer }) {
   const [selected, setSelected] = useState<string>(today)
   const [open, setOpen] = useState<CalendarEvent | null>(null)
   const [downloading, setDownloading] = useState(false)
+  const [sync, setSync] = useState(false)
 
   const grid = useMemo(() => monthGrid(month), [month])
   const from = isoDay(grid[0])
@@ -108,11 +110,15 @@ export default function Calendar({ viewer }: { viewer: Viewer }) {
         title="Calendar"
         subtitle={viewer === 'student' ? 'Interviews, application deadlines, placements and your learning goals in one place.' : 'Interviews, listing deadlines and the placements of the students you accepted.'}
         action={
-          <Button variant="secondary" onClick={download} disabled={downloading} title="For Google Calendar, Outlook or Apple Calendar">
-            {downloading ? 'Preparing…' : 'Download .ics'}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => setSync(true)}>Add to Google Calendar</Button>
+            <Button variant="secondary" onClick={download} disabled={downloading} title="A one-time copy for Google Calendar, Outlook or Apple Calendar">
+              {downloading ? 'Preparing…' : 'Download .ics'}
+            </Button>
+          </div>
         }
       />
+      {sync && <CalendarSync onClose={() => setSync(false)} />}
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -277,12 +283,12 @@ export default function Calendar({ viewer }: { viewer: Viewer }) {
 
 /** In a small month cell the prefix ("Applications close: ") takes too much room. */
 function shortTitle(e: CalendarEvent) {
-  return e.title.replace(/^(Interview|Pick a time|Offered time|Applications close|Apply by|Placement starts|Placement ends|Workplace review opens|Goal): /, (_, p: string) =>
+  return e.title.replace(/^(Interview|Pick a time|Offered time|Applications close|Apply by|Placement starts|Placement ends|Workplace review opens|Goal|Check in): /, (_, p: string) =>
     ({ Interview: '', 'Applications close': 'Closes: ', 'Apply by': 'Apply: ', 'Placement starts': 'Starts: ', 'Placement ends': 'Ends: ', 'Workplace review opens': 'Review: ', 'Pick a time': 'Pick: ', 'Offered time': 'Offered: ' } as Record<string, string>)[p] ?? `${p}: `)
 }
 
 function openLabel(kind: CalendarKind) {
-  return { interview: 'Open interviews', interview_option: 'Choose a time', deadline: 'Open listing', placement_start: 'Open', placement_end: 'Open', review_opens: 'Open applications', goal: 'Open My growth' }[kind]
+  return { interview: 'Open interviews', interview_option: 'Choose a time', deadline: 'Open listing', placement_start: 'Open', placement_end: 'Open', review_opens: 'Open applications', goal: 'Open My growth', goal_checkin: 'Check in now' }[kind]
 }
 
 function EventRow({ e, onOpen }: { e: CalendarEvent; onOpen: (e: CalendarEvent) => void }) {
@@ -298,5 +304,73 @@ function EventRow({ e, onOpen }: { e: CalendarEvent; onOpen: (e: CalendarEvent) 
         {e.tentative && <span className="ml-auto shrink-0 rounded-full border border-dashed border-brand-500 px-2 py-0.5 text-[11px] font-semibold text-brand-700">Not confirmed</span>}
       </button>
     </li>
+  )
+}
+
+/** Private feed link: Google Calendar (or Outlook, Apple Calendar) subscribes to it and keeps the events up to date. */
+function CalendarSync({ onClose }: { onClose: () => void }) {
+  const toast = useToast()
+  const [feed, setFeed] = useState<CalendarFeed | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => { api.calendarFeed().then(setFeed, (e) => setError(e instanceof ApiError ? e.message : 'Could not load the feed.')) }, [])
+
+  async function run(action: () => Promise<CalendarFeed>, done: string) {
+    setBusy(true)
+    try { setFeed(await action()); toast(done) }
+    catch (err) { toast(err instanceof ApiError ? err.message : 'Something went wrong.', 'error') }
+    finally { setBusy(false) }
+  }
+  async function copy() {
+    if (!feed?.url) return
+    try { await navigator.clipboard.writeText(feed.url); toast('Link copied.') }
+    catch { toast('Could not copy; select the link and copy it.', 'error') }
+  }
+
+  return (
+    <Modal title="Add your calendar to Google Calendar" onClose={onClose}>
+      {error ? <p className="text-sm text-red-700">{error}</p> : !feed ? <Spinner label="Loading" /> : !feed.enabled ? (
+        <div className="space-y-3 text-sm">
+          <p>Get a private link that Google Calendar subscribes to. Your interviews, deadlines, placements and goals then show in Google Calendar and stay up to date as they change here.</p>
+          <p className="text-muted">Anyone who has the link can see these events, so keep it to yourself. You can replace it or turn it off at any time.</p>
+          <Button onClick={() => run(api.makeCalendarFeed, 'Your calendar link is ready.')} disabled={busy}>Create my calendar link</Button>
+        </div>
+      ) : (
+        <div className="space-y-4 text-sm">
+          {!feed.public && (
+            <p role="note" className="rounded-lg bg-amber-50 p-3 text-amber-900 ring-1 ring-amber-200">
+              SkillBridge is running on this computer only (localhost), so Google cannot reach the link yet. It works once the site is online, or through a tunnel with PUBLIC_URL set (see the README). Until then, use Download .ics for a one-time copy.
+            </p>
+          )}
+          <div>
+            <label htmlFor="feed-url" className="font-semibold">Your private calendar link</label>
+            <div className="mt-1 flex gap-2">
+              <input id="feed-url" readOnly value={feed.url ?? ''} onFocus={(e) => e.currentTarget.select()}
+                className="min-w-0 flex-1 rounded-lg border border-line bg-canvas px-3 py-2 font-mono text-xs" />
+              <Button variant="secondary" onClick={copy}>Copy</Button>
+            </div>
+          </div>
+          <div>
+            <p className="font-semibold">Add it to Google Calendar</p>
+            <ol className="mt-1 list-decimal space-y-1 pl-5 text-muted">
+              <li>Press <span className="font-medium text-ink">Open Google Calendar</span> below and confirm <span className="font-medium text-ink">Add</span>, or</li>
+              <li>in Google Calendar choose <span className="font-medium text-ink">Other calendars → + → From URL</span>, paste the link and press <span className="font-medium text-ink">Add calendar</span>.</li>
+            </ol>
+            <p className="mt-2 text-xs text-muted">Google checks the link for changes every few hours, so a new event can take a while to appear there.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a href={feed.google_url ?? '#'} target="_blank" rel="noreferrer"
+              className="inline-flex items-center rounded-lg bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700">Open Google Calendar ↗</a>
+            <a href={feed.webcal_url ?? '#'} className="inline-flex items-center rounded-lg px-4 py-2 font-semibold text-brand-700 ring-1 ring-line hover:bg-canvas">Outlook or Apple Calendar</a>
+          </div>
+          <div className="flex flex-wrap gap-4 border-t border-line pt-3 text-xs">
+            <button className="font-semibold text-brand-700 hover:underline" disabled={busy}
+              onClick={() => run(api.makeCalendarFeed, 'New link created. The old link no longer works.')}>Replace the link</button>
+            <button className="font-semibold text-red-700 hover:underline" disabled={busy}
+              onClick={() => run(api.stopCalendarFeed, 'Calendar link turned off.')}>Turn the link off</button>
+          </div>
+        </div>
+      )}
+    </Modal>
   )
 }

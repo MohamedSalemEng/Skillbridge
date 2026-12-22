@@ -63,5 +63,5 @@ def test_platform_statistics(client, admin, student, employer):
     s = r.json()
     assert (s["students"], s["employers"], s["pending_listings"], s["approved_listings"]) == (1, 1, 1, 2)
     assert s["new_users_30_days"] == 3 and s["suspended_users"] == 0 and s["unverified_users"] == 0
-    assert s["applications"] == 0 and set(s["applications_by_status"]) == {"pending", "under_review", "shortlisted", "accepted", "rejected"}
+    assert s["applications"] == 0 and set(s["applications_by_status"]) == {"pending", "shortlisted", "accepted", "rejected"}
     assert client.get("/api/admin/stats", headers=employer).status_code == 403

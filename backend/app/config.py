@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     admin_host: str = ""
     # Address of the web client, used for links in calendar files.
     app_url: str = "http://localhost:5173"
+    # Address the calendar feed link uses. Google Calendar fetches the feed from its own servers, so this must
+    # be reachable from the internet (a deployment or a tunnel). Empty means APP_URL.
+    public_url: str = ""
     # Email (FR-05, FR-06). With no SMTP host, emails go to the development mailbox instead.
     smtp_host: str = ""
     smtp_port: int = 587

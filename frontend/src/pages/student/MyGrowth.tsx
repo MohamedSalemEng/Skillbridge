@@ -2,10 +2,10 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   ApiError, LEVEL_NAME, api,
-  type Career, type GapStatus, type Goal, type GoalStatus, type LevelPoint, type Roadmap, type Skill, type TrackedSkill,
+  type Career, type CheckinMood, type GapStatus, type Goal, type GoalStatus, type LevelPoint, type Roadmap, type Skill, type TrackedSkill,
 } from '../../api'
 import { useToast } from '../../components/toast'
-import { Button, Card, EmptyState, ErrorBox, Field, Input, PageHeader, Select, Spinner, formatDate, useLoad } from '../../components/ui'
+import { Button, Card, EmptyState, ErrorBox, Field, Input, PageHeader, Select, Spinner, Textarea, formatDate, useLoad } from '../../components/ui'
 
 const TABS = [
   ['skills', 'Skills & progress'],
@@ -194,6 +194,7 @@ function GoalsTab() {
     }
   }
   async function remove(g: Goal) {
+    if (!window.confirm(`Delete your ${g.skill_name} goal with its plan and check-ins?`)) return
     setData(await api.deleteGoal(g.id))
   }
 
@@ -203,23 +204,9 @@ function GoalsTab() {
         {data.length === 0 ? (
           <EmptyState title="No goals yet" text="Pick a skill and the level you want to reach, with a date if you like." />
         ) : (
-          <ul className="space-y-3">
+          <ul className="space-y-4">
             {data.map((g) => (
-              <li key={g.id}>
-                <Card>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-semibold">{g.skill_name}</h3>
-                    <GoalBadge status={g.status} />
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
-                    <span className="inline-flex items-center gap-2"><LevelDots level={g.current_level} target={g.target_level} />
-                      {g.current_level ? LEVEL_NAME[g.current_level] : 'Not started'} → {LEVEL_NAME[g.target_level]}</span>
-                    {g.target_date && <span>by {formatDate(g.target_date)}</span>}
-                    {g.achieved_at && <span>reached {formatDate(g.achieved_at)}</span>}
-                    <button onClick={() => remove(g)} className="ml-auto text-xs font-semibold text-red-700 hover:underline">Delete</button>
-                  </div>
-                </Card>
-              </li>
+              <li key={g.id}><GoalCard goal={g} onChange={setData} onDelete={() => remove(g)} /></li>
             ))}
           </ul>
         )}
@@ -246,10 +233,196 @@ function GoalsTab() {
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </Field>
           <Button type="submit" className="w-full">Save goal</Button>
-          <p className="text-xs text-muted">A goal is marked achieved when you change the skill's level to the target in Skills & progress.</p>
+          <p className="text-xs text-muted">You get a step-by-step plan, a check-in every week and reminders before the date. The goal is reached when you change the skill's level to the target in Skills & progress.</p>
         </form>
       </Card>
     </div>
+  )
+}
+
+// ---------- one goal with its coach (FR-33) ----------
+const MOODS: { id: CheckinMood; label: string; tone: string }[] = [
+  { id: 'on_track', label: 'On track', tone: 'bg-emerald-50 text-emerald-800 ring-emerald-200' },
+  { id: 'stuck', label: 'Stuck', tone: 'bg-amber-50 text-amber-900 ring-amber-200' },
+  { id: 'behind', label: 'Behind', tone: 'bg-red-50 text-red-800 ring-red-200' },
+]
+const PACE_TONE = { on_track: 'text-emerald-700', behind: 'text-amber-800', overdue: 'text-red-700' } as const
+
+function GoalCard({ goal: g, onChange, onDelete }: { goal: Goal; onChange: (goals: Goal[]) => void; onDelete: () => void }) {
+  const toast = useToast()
+  const [checking, setChecking] = useState(false)
+  const [mood, setMood] = useState<CheckinMood | null>(null)
+  const [note, setNote] = useState('')
+  const [reply, setReply] = useState<{ text: string; date: string | null } | null>(null)
+  const [showSteps, setShowSteps] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const achieved = g.status === 'achieved'
+  const percent = g.total_steps ? Math.round((g.done_steps / g.total_steps) * 100) : 0
+  const askNow = !achieved && (g.checkin_due || checking)
+
+  async function tick(stepId: number, done: boolean) {
+    try { onChange(await api.tickGoalStep(g.id, stepId, done)) }
+    catch (err) { toast(err instanceof ApiError ? err.message : 'Could not update the step.', 'error') }
+  }
+  async function send() {
+    if (!mood) return
+    setBusy(true)
+    try {
+      const r = await api.checkIn(g.id, mood, note)
+      setReply({ text: r.reply, date: r.suggested_date })
+      setMood(null); setNote(''); setChecking(false)
+      onChange(r.goals)
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : 'Could not save the check-in.', 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function moveDate(date: string) {
+    try {
+      onChange(await api.setGoal({ skill_id: g.skill_id, target_level: g.target_level, target_date: date }))
+      setReply(null)
+      toast(`Target date moved to ${formatDate(date)}.`)
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : 'Could not move the date.', 'error')
+    }
+  }
+
+  return (
+    <Card className={g.checkin_due && !achieved ? 'ring-2 ring-brand-300' : ''}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">{g.skill_name}</h3>
+        <GoalBadge status={g.status} />
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+        <span className="inline-flex items-center gap-2"><LevelDots level={g.current_level} target={g.target_level} />
+          {g.current_level ? LEVEL_NAME[g.current_level] : 'Not started'} → {LEVEL_NAME[g.target_level]}</span>
+        {g.target_date && <span>by {formatDate(g.target_date)}</span>}
+        {g.achieved_at && <span>reached {formatDate(g.achieved_at)}</span>}
+        <button onClick={onDelete} className="ml-auto text-xs font-semibold text-red-700 hover:underline">Delete</button>
+      </div>
+
+      {/* progress and pace */}
+      {g.total_steps > 0 && (
+        <div className="mt-3">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-semibold">{g.done_steps} of {g.total_steps} steps done</span>
+            {g.pace_text && <span className={`font-medium ${g.pace ? PACE_TONE[g.pace] : 'text-muted'}`}>{g.pace === 'behind' ? 'Behind: ' : ''}{g.pace_text}</span>}
+          </div>
+          <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={`${g.skill_name} goal progress`}>
+            <div className={`h-full rounded-full ${achieved ? 'bg-emerald-500' : 'bg-brand-600'}`} style={{ width: `${percent}%` }} />
+          </div>
+        </div>
+      )}
+
+      {/* reached: what it opens up */}
+      {achieved && (
+        <div className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm ring-1 ring-emerald-200">
+          <p className="font-semibold text-emerald-900">Well done, you reached {LEVEL_NAME[g.target_level]} in {g.skill_name}.</p>
+          {g.open_listings > 0 ? (
+            <>
+              <p className="mt-1 text-emerald-900">{g.open_listings} open {g.open_listings === 1 ? 'listing asks' : 'listings ask'} for this skill now:</p>
+              <ul className="mt-1 space-y-0.5">
+                {g.listings.map((o) => (
+                  <li key={o.id}><Link to={`/student/opportunities/${o.id}`} className="font-medium text-brand-700 hover:underline">{o.title}</Link> <span className="text-muted">· {o.company}</span></li>
+                ))}
+              </ul>
+              {g.open_listings > g.listings.length && (
+                <Link to={`/student/opportunities?skill_id=${g.skill_id}`} className="mt-1 inline-block text-xs font-semibold text-brand-700 hover:underline">See all {g.open_listings}</Link>
+              )}
+            </>
+          ) : <p className="mt-1 text-emerald-900">No open listing asks for it right now; it already counts in your match scores.</p>}
+        </div>
+      )}
+
+      {/* next step */}
+      {!achieved && g.next_step && (
+        <p className="mt-3 text-sm"><span className="font-semibold">Next step:</span> {g.next_step}</p>
+      )}
+
+      {/* the coach's last reply */}
+      {reply && (
+        <div className="mt-3 rounded-lg bg-brand-50 p-3 text-sm ring-1 ring-brand-100" aria-live="polite">
+          <p>{reply.text}</p>
+          {reply.date && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button className="!px-3 !py-1.5 text-xs" onClick={() => moveDate(reply.date!)}>Move the date to {formatDate(reply.date)}</Button>
+              <Button variant="secondary" className="!px-3 !py-1.5 text-xs" onClick={() => setReply(null)}>Keep my date</Button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* check-in */}
+      {askNow ? (
+        <div className="mt-3 rounded-lg border border-line p-3">
+          <p className="text-sm font-semibold">{g.checkin_due ? 'Weekly check-in: ' : ''}How is your {g.skill_name} goal going?</p>
+          <div role="radiogroup" aria-label="How it is going" className="mt-2 flex flex-wrap gap-2">
+            {MOODS.map((m) => (
+              <button key={m.id} type="button" role="radio" aria-checked={mood === m.id} onClick={() => setMood(m.id)}
+                className={`rounded-full px-3 py-1 text-sm font-semibold ring-1 ${mood === m.id ? m.tone + ' ring-2' : 'bg-white text-muted ring-line hover:text-ink'}`}>
+                {m.label}
+              </button>
+            ))}
+          </div>
+          <Textarea className="mt-2" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)}
+            aria-label="Note (optional)" placeholder="Optional: what did you do, or what is blocking you?" />
+          <div className="mt-2 flex gap-2">
+            <Button className="!px-3 !py-1.5 text-sm" onClick={send} disabled={!mood || busy}>{busy ? 'Saving…' : 'Check in'}</Button>
+            {!g.checkin_due && <Button variant="secondary" className="!px-3 !py-1.5 text-sm" onClick={() => setChecking(false)}>Cancel</Button>}
+          </div>
+        </div>
+      ) : !achieved && (
+        <p className="mt-3 text-xs text-muted">
+          {g.next_checkin && <>Next check-in {formatDate(g.next_checkin)} · </>}
+          <button className="font-semibold text-brand-700 hover:underline" onClick={() => { setChecking(true); setReply(null) }}>Check in now</button>
+        </p>
+      )}
+
+      {/* the plan and the history */}
+      <div className="mt-3 flex flex-wrap gap-4 border-t border-line pt-2 text-xs">
+        <button className="font-semibold text-brand-700 hover:underline" aria-expanded={showSteps} onClick={() => setShowSteps((v) => !v)}>
+          {showSteps ? 'Hide the plan' : 'Show the plan'}
+        </button>
+        {g.checkins.length > 0 && <span className="text-muted">{g.checkins.length === 5 ? 'Last 5' : g.checkins.length} {g.checkins.length === 1 ? 'check-in' : 'check-ins'}</span>}
+      </div>
+      {showSteps && (
+        <>
+          <ol className="mt-2 space-y-2">
+            {g.steps.map((st, i) => (
+              <li key={st.id} className="flex gap-3">
+                <input type="checkbox" checked={st.done} disabled={!st.can_tick || achieved}
+                  onChange={(e) => tick(st.id, e.target.checked)}
+                  aria-label={`Step ${i + 1}: ${st.title}`} className="mt-1 size-4 shrink-0 accent-brand-600" />
+                <div className="min-w-0">
+                  <p className={`text-sm font-medium ${st.done ? 'text-muted line-through' : ''}`}>{i + 1}. {st.title}</p>
+                  <p className="text-xs text-muted">{st.detail}</p>
+                  {st.kind === 'prove' && !st.done && <Link to="/student/cv" className="text-xs font-semibold text-brand-700 hover:underline">Open CV & portfolio</Link>}
+                  {st.kind === 'level' && !st.done && <span className="text-xs text-muted"> Ticked for you when you change the level.</span>}
+                </div>
+              </li>
+            ))}
+          </ol>
+          {g.checkins.length > 0 && (
+            <>
+              <h4 className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Check-ins</h4>
+              <ul className="mt-1 space-y-2">
+                {g.checkins.map((c) => {
+                  const m = MOODS.find((x) => x.id === c.mood)!
+                  return (
+                    <li key={c.id} className="text-xs">
+                      <p><span className={`rounded-full px-2 py-0.5 font-semibold ring-1 ${m.tone}`}>{m.label}</span> <span className="text-muted">{formatDate(c.created_at)}</span></p>
+                      {c.note && <p className="mt-1 italic">“{c.note}”</p>}
+                      <p className="mt-1 text-muted">{c.reply}</p>
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
+          )}
+        </>
+      )}
+    </Card>
   )
 }
 
@@ -347,7 +520,11 @@ function TargetsTab() {
   if (loading) return <Spinner label="Comparing with your target internships" />
   if (error || !data) return <ErrorBox error={error} onRetry={reload} />
   if (data.listing_count === 0)
-    return <EmptyState title="No target internships yet" text="Apply to opportunities or add skills to get recommendations; their required skills will show here." />
+    return data.has_skills ? (
+      <EmptyState title="No current openings match your skills" text="None of the open opportunities asks for your skills right now. When one is posted, or when you apply to one, its required skills will show here." />
+    ) : (
+      <EmptyState title="No target internships yet" text="Add your skills or apply to opportunities; the skills your target internships require will show here." />
+    )
 
   async function goal(skillId: number, name: string, level: number) {
     try {

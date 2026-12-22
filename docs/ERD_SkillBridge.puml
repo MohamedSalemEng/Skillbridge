@@ -30,6 +30,7 @@ entity users {
   * is_active
   email_verified_at
   token_version
+  calendar_token : UQ
   created_at
 }
 entity student_profiles {
@@ -157,7 +158,29 @@ entity learning_goals {
   * target_level
   target_date
   achieved_at
+  checkin_reminded_at
+  due_soon_reminded_at
+  overdue_reminded_at
   UQ (student_id, skill_id)
+}
+entity goal_steps {
+  * id : PK
+  --
+  * goal_id : FK
+  * position
+  * kind
+  * title
+  * detail
+  done_at
+}
+entity goal_checkins {
+  * id : PK
+  --
+  * goal_id : FK
+  * mood
+  note
+  * reply
+  * created_at
 }
 entity portfolio_projects {
   * id : PK
@@ -212,6 +235,8 @@ careers ||--|{ career_skills : "needs"
 skills ||--o{ career_skills : ""
 student_profiles ||--o{ learning_goals : "sets"
 skills ||--o{ learning_goals : ""
+learning_goals ||--o{ goal_steps : "planned in"
+learning_goals ||--o{ goal_checkins : "checked in"
 student_profiles ||--o{ portfolio_projects : ""
 student_profiles ||--o{ certificates : ""
 student_profiles ||--o{ experiences : ""

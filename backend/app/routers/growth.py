@@ -1,6 +1,7 @@
 """Personal skill development (Part A): levels over time, learning goals, skills needed for target
 internships, and the career learning roadmap. FR-32 to FR-35; UC-31 to UC-33."""
 from datetime import date, datetime, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -14,6 +15,7 @@ from ..models import (
     Application, Career, CareerSkill, LearningGoal, Opportunity, ProjectIdea, Skill, SkillLevelChange,
     StudentProfile, StudentSkill, User,
 )
+from ..services import goals as G
 from ..services import listings as L
 from ..services.matching import LEVELS
 
@@ -28,6 +30,29 @@ class LevelPoint(BaseModel):
     changed_at: datetime
 
 
+class GoalStepOut(BaseModel):
+    id: int
+    kind: str  # learn:<level> | practice | prove | level
+    title: str
+    detail: str
+    done: bool
+    can_tick: bool  # the last step is ticked by reaching the level, not by hand
+
+
+class GoalCheckinOut(BaseModel):
+    id: int
+    mood: str
+    note: str | None
+    reply: str
+    created_at: datetime
+
+
+class GoalListingOut(BaseModel):
+    id: int
+    title: str
+    company: str
+
+
 class GoalOut(BaseModel):
     id: int
     skill_id: int
@@ -37,6 +62,33 @@ class GoalOut(BaseModel):
     current_level: int | None
     status: str  # achieved | in_progress | overdue | not_started
     achieved_at: datetime | None
+    # The coach (filled on the Goals tab; empty where only the summary is shown)
+    steps: list[GoalStepOut] = []
+    done_steps: int = 0
+    total_steps: int = 0
+    next_step: str | None = None
+    pace: str | None = None  # on_track | behind | overdue
+    pace_text: str | None = None
+    checkin_due: bool = False
+    next_checkin: date | None = None
+    checkins: list[GoalCheckinOut] = []  # newest first, the last five
+    open_listings: int = 0  # once achieved: open listings that need the skill at the reached level
+    listings: list[GoalListingOut] = []
+
+
+class StepIn(BaseModel):
+    done: bool
+
+
+class CheckinIn(BaseModel):
+    mood: Literal["on_track", "stuck", "behind"]
+    note: str | None = Field(default=None, max_length=500)
+
+
+class CheckinResultOut(BaseModel):
+    reply: str
+    suggested_date: date | None
+    goals: list[GoalOut]
 
 
 class TrackedSkillOut(BaseModel):
@@ -69,6 +121,7 @@ class TargetSkillOut(BaseModel):
 
 class TargetSkillsOut(BaseModel):
     listing_count: int
+    has_skills: bool = False
     skills: list[TargetSkillOut]
 
 
@@ -126,6 +179,34 @@ def _goal_out(goal: LearningGoal, current: int | None) -> GoalOut:
     )
 
 
+def _goal_full(db: Session, goal: LearningGoal, current: int | None) -> GoalOut:
+    out = _goal_out(goal, current)
+    done, total = G.progress(goal)
+    state, text = G.pace(goal)
+    nxt = G.next_step(goal)
+    out.steps = [
+        GoalStepOut(id=st.id, kind=st.kind, title=st.title, detail=st.detail, done=st.done_at is not None,
+                    can_tick=st.kind != "level")
+        for st in goal.steps
+    ]
+    out.done_steps, out.total_steps = done, total
+    if out.status == "not_started" and (done or goal.checkins):
+        out.status = "in_progress"  # working on the plan counts as started, even before the skill is added
+    out.next_step = nxt.title if nxt else None
+    out.pace, out.pace_text = state, text
+    out.checkin_due = G.checkin_due(goal)
+    out.next_checkin = G.next_checkin(goal)
+    out.checkins = [
+        GoalCheckinOut(id=c.id, mood=c.mood, note=c.note, reply=c.reply, created_at=c.created_at)
+        for c in goal.checkins[:5]
+    ]
+    if goal.achieved_at and current is not None:
+        found = G.open_listings_for(db, goal, current)
+        out.open_listings = len(found)
+        out.listings = [GoalListingOut(id=o.id, title=o.title, company=L.company_name(o)) for o in found[:3]]
+    return out
+
+
 def set_level(db: Session, student_id: int, skill_id: int, level: int) -> None:
     """Add the skill or change its level, record the history, and mark a goal achieved when reached."""
     link = db.get(StudentSkill, (student_id, skill_id))
@@ -136,9 +217,7 @@ def set_level(db: Session, student_id: int, skill_id: int, level: int) -> None:
     else:
         link.level = level
     db.add(SkillLevelChange(student_id=student_id, skill_id=skill_id, level=level))
-    goal = db.scalar(select(LearningGoal).where(LearningGoal.student_id == student_id, LearningGoal.skill_id == skill_id))
-    if goal and goal.achieved_at is None and level >= goal.target_level:
-        goal.achieved_at = datetime.now(timezone.utc)
+    G.mark_if_reached(db, student_id, skill_id, level)
 
 
 # ---------- skill tracker (FR-32) ----------
@@ -182,15 +261,28 @@ def change_level(skill_id: int, body: LevelIn, user: User = Depends(require_stud
 
 
 # ---------- learning goals (FR-33) ----------
+def _my_goal(db: Session, user: User, goal_id: int) -> LearningGoal:
+    goal = db.get(LearningGoal, goal_id)
+    if goal is None or goal.student_id != user.id:
+        raise HTTPException(404, "Goal not found")
+    return goal
+
+
 @router.get("/goals", response_model=list[GoalOut])
 def goals(user: User = Depends(require_student), db: Session = Depends(get_db)):
+    """Each goal with its plan, pace and check-ins. Opening the goals also sends any reminder that is due."""
     levels = _levels(db, user.id)
     rows = db.scalars(
-        select(LearningGoal).where(LearningGoal.student_id == user.id).options(selectinload(LearningGoal.skill))
+        select(LearningGoal).where(LearningGoal.student_id == user.id)
+        .options(selectinload(LearningGoal.skill), selectinload(LearningGoal.steps), selectinload(LearningGoal.checkins))
     ).all()
-    out = [_goal_out(g, levels.get(g.skill_id)) for g in rows]
+    for g in rows:
+        G.refresh(db, g, levels.get(g.skill_id))
+    G.send_reminders(db, user.id)
+    db.commit()
+    out = [_goal_full(db, g, levels.get(g.skill_id)) for g in rows]
     order = {"overdue": 0, "in_progress": 1, "not_started": 2, "achieved": 3}
-    return sorted(out, key=lambda g: (order[g.status], g.target_date or date.max, g.skill_name))
+    return sorted(out, key=lambda g: (not g.checkin_due, order[g.status], g.target_date or date.max, g.skill_name))
 
 
 @router.put("/goals", response_model=list[GoalOut])
@@ -205,13 +297,50 @@ def set_goal(body: GoalIn, user: User = Depends(require_student), db: Session = 
     if current is not None and current >= body.target_level:
         raise HTTPException(409, f"You are already at {LEVELS[current]} in this skill; choose a higher target")
     if goal is None:
-        goal = LearningGoal(student_id=user.id, skill_id=body.skill_id)
+        goal = LearningGoal(student_id=user.id, skill_id=body.skill_id, target_level=body.target_level,
+                            target_date=body.target_date, created_at=datetime.now(timezone.utc))
         db.add(goal)
+        db.flush()
+        db.refresh(goal)
+        new_target = True
+    else:
+        new_target = goal.target_level != body.target_level
+    if goal.target_date != body.target_date:
+        goal.due_soon_reminded_at = goal.overdue_reminded_at = None
     goal.target_level = body.target_level
     goal.target_date = body.target_date
     goal.achieved_at = None
+    if new_target or not goal.steps:
+        G.build_plan(db, goal, current)
     db.commit()
     return goals(user, db)
+
+
+@router.patch("/goals/{goal_id}/steps/{step_id}", response_model=list[GoalOut])
+def tick_step(goal_id: int, step_id: int, body: StepIn, user: User = Depends(require_student),
+              db: Session = Depends(get_db)):
+    """Tick or untick a step of the plan. The last step follows the skill level instead."""
+    goal = _my_goal(db, user, goal_id)
+    step = next((st for st in goal.steps if st.id == step_id), None)
+    if step is None:
+        raise HTTPException(404, "Step not found")
+    if step.kind == "level":
+        raise HTTPException(409, "This step is done when you change the skill's level in Skills & progress")
+    step.done_at = datetime.now(timezone.utc) if body.done else None
+    db.commit()
+    return goals(user, db)
+
+
+@router.post("/goals/{goal_id}/checkins", response_model=CheckinResultOut, status_code=201)
+def check_in(goal_id: int, body: CheckinIn, user: User = Depends(require_student), db: Session = Depends(get_db)):
+    """Weekly check-in: how it is going, and a reply that fits. When behind, a realistic new date is offered."""
+    goal = _my_goal(db, user, goal_id)
+    if goal.achieved_at:
+        raise HTTPException(409, "This goal is already reached")
+    G.refresh(db, goal, _levels(db, user.id).get(goal.skill_id))
+    checkin, new_date = G.add_checkin(db, goal, body.mood, body.note)
+    db.commit()
+    return CheckinResultOut(reply=checkin.reply, suggested_date=new_date, goals=goals(user, db))
 
 
 @router.delete("/goals/{goal_id}", response_model=list[GoalOut])
@@ -266,7 +395,7 @@ def target_skills(user: User = Depends(require_student), db: Session = Depends(g
             t.status = "met" if t.your_level >= t.required_level else "below"
     order = {"missing": 0, "below": 1, "met": 2}
     skills = sorted(agg.values(), key=lambda t: (order[t.status], -t.needed_by, t.name))
-    return TargetSkillsOut(listing_count=len(targets), skills=skills)
+    return TargetSkillsOut(listing_count=len(targets), has_skills=bool(levels), skills=skills)
 
 
 # ---------- careers and roadmap (FR-35) ----------

@@ -16,7 +16,7 @@ describe('candidate comparison', () => {
   const data: Comparison = {
     required: [{ skill_id: 1, name: 'Python', weight: 5, min_level: 3 }, { skill_id: 2, name: 'SQL', weight: 3, min_level: 1 }],
     candidates: [
-      { application_id: 10, full_name: 'Mariam Adel', university: 'Cairo University', major: 'CS', graduation_year: 2027, status: 'under_review',
+      { application_id: 10, full_name: 'Mariam Adel', university: 'Cairo University', major: 'CS', graduation_year: 2027, status: 'shortlisted',
         match: match(100), levels: { '1': 3, '2': 2 }, other_skills: ['Git'], projects: [{ title: 'Course API', detail: 'FastAPI' }],
         experience: [], certificates: [], feedback: [], interview: null },
       { application_id: 11, full_name: 'Youssef Samir', university: null, major: null, graduation_year: null, status: 'pending',

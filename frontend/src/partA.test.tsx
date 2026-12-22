@@ -13,7 +13,7 @@ const cv: Cv = {
   graduation_year: 2027, summary: 'Become a backend engineer', interests: null,
   skills: [{ name: 'Python', level: 3, level_name: 'Advanced' }, { name: 'SQL', level: 2, level_name: 'Intermediate' }],
   projects: [{ id: 1, title: 'Course API', description: 'REST API', link: null, skills_used: 'FastAPI', start_date: null, end_date: null }],
-  certificates: [], experience: [], feedback: [], portfolio_public: true, portfolio_slug: 'abc',
+  certificates: [], experience: [], feedback: [], portfolio_public: true, portfolio_slug: 'abc', uploaded_cv: null,
 }
 
 afterEach(() => vi.restoreAllMocks())

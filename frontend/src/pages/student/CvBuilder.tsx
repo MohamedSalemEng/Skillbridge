@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { ApiError, api, type Cv, type CvSection } from '../../api'
 import CvDocument from '../../components/CvDocument'
 import { useToast } from '../../components/toast'
-import { OwnCvCard } from '../../components/CvUpload'
+import { OwnCvCard, PdfFrame, openPdf } from '../../components/CvUpload'
 import { Stars } from '../../components/Stars'
 import { Button, Card, ErrorBox, Field, Input, PageHeader, Spinner, Textarea, formatDate, useLoad } from '../../components/ui'
 
@@ -53,8 +53,16 @@ export default function CvBuilder() {
   const { data, error, loading, reload, setData } = useLoad(() => api.myCv(), [])
   const [params, setParams] = useSearchParams()
   const view = params.get('view') === 'preview' ? 'preview' : 'edit'
+  const [shown, setShown] = useState<'built' | 'uploaded' | null>(null)
+  const toast = useToast()
   if (loading) return <Spinner label="Loading your CV" />
   if (error || !data) return <ErrorBox error={error} onRetry={reload} />
+
+  // With an uploaded PDF and nothing added in Edit, the preview shows the PDF; the student can switch.
+  const hasItems = data.projects.length + data.certificates.length + data.experience.length > 0
+  const preview = data.uploaded_cv ? (shown ?? (hasItems ? 'built' : 'uploaded')) : 'built'
+  const showingPdf = view === 'preview' && preview === 'uploaded'
+  const download = () => (showingPdf ? openPdf(api.myCvFile, (m) => toast(m, 'error')) : window.print())
 
   return (
     <>
@@ -62,7 +70,7 @@ export default function CvBuilder() {
         <PageHeader
           title="CV & portfolio"
           subtitle="Your CV is generated from your profile, skills and the items below."
-          action={<Button onClick={() => window.print()}>Download PDF</Button>}
+          action={<Button onClick={download}>{showingPdf ? 'Open my PDF' : 'Download PDF'}</Button>}
         />
         <div role="tablist" aria-label="CV view" className="mb-5 flex gap-1.5">
           {(['edit', 'preview'] as const).map((v) => (
@@ -82,13 +90,30 @@ export default function CvBuilder() {
           <div className="space-y-4">
             <PublicLink cv={data} onChange={setData} />
             <EmployerFeedback onChange={() => api.myCv().then(setData)} />
-            <OwnCvCard />
+            <OwnCvCard cv={data.uploaded_cv} onChange={(cv) => { setData({ ...data, uploaded_cv: cv }); setShown(null) }} />
           </div>
         </div>
       )}
 
-      {/* The document is always rendered so "Download PDF" prints it from either view. */}
-      <div className={view === 'preview' ? '' : 'hidden print:block'}>
+      {view === 'preview' && data.uploaded_cv && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
+          <div role="radiogroup" aria-label="CV to preview" className="inline-flex rounded-lg border border-line bg-white p-0.5">
+            {([['uploaded', 'My uploaded PDF'], ['built', 'CV built here']] as const).map(([v, label]) => (
+              <button key={v} role="radio" aria-checked={preview === v} onClick={() => setShown(v)}
+                className={`rounded-md px-3 py-1.5 text-sm font-medium ${preview === v ? 'bg-brand-600 text-white' : 'text-muted hover:text-ink'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <span className="text-xs text-muted">
+            {preview === 'uploaded' ? `${data.uploaded_cv.filename}${hasItems ? '' : ' · shown because nothing has been added in Edit yet'}` : 'Built from your profile, skills and the items in Edit'}
+          </span>
+        </div>
+      )}
+      {showingPdf && <PdfFrame load={api.myCvFile} title={`Your uploaded CV: ${data.uploaded_cv!.filename}`} version={data.uploaded_cv!.uploaded_at} />}
+
+      {/* The built CV is always rendered (hidden when not shown) so "Download PDF" prints it from either view. */}
+      <div className={view === 'preview' && !showingPdf ? '' : 'hidden print:block'}>
         <CvDocument cv={data} />
         <p className="mt-3 text-center text-xs text-muted print:hidden">In the print window choose "Save as PDF" as the destination.</p>
       </div>

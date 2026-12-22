@@ -3,7 +3,7 @@ import { api, type ApplicationStatus } from '../../api'
 import { Stars } from '../../components/Stars'
 import { APPLICATION_LABEL, ButtonLink, EmptyState, ErrorBox, PageHeader, Spinner, StatusBadge, formatDate, useLoad } from '../../components/ui'
 
-const TABS: ('all' | ApplicationStatus)[] = ['all', 'pending', 'under_review', 'shortlisted', 'accepted', 'rejected']
+const TABS: ('all' | ApplicationStatus)[] = ['all', 'pending', 'shortlisted', 'accepted', 'rejected']
 
 export default function MyApplications() {
   const [params, setParams] = useSearchParams()

@@ -7,7 +7,7 @@ import { useToast } from '../../components/toast'
 import { APPLICATION_LABEL, Button, EmptyState, ErrorBox, Input, MatchBadge, Modal, PageHeader, Select, SkillChip, Spinner, formatDate, formatDateTime, useLoad } from '../../components/ui'
 
 const STATUSES = Object.keys(APPLICATION_LABEL) as ApplicationStatus[]
-const OPEN: ApplicationStatus[] = ['pending', 'under_review', 'shortlisted']
+const OPEN: ApplicationStatus[] = ['pending', 'shortlisted']
 const FILTER_KEYS = ['skill', 'min_score', 'university', 'grad_from', 'grad_to', 'min_projects', 'has_experience', 'status', 'sort'] as const
 const MAX_COMPARE = 4
 

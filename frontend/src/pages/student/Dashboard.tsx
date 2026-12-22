@@ -5,7 +5,7 @@ import { OpportunityRow } from '../../components/OpportunityRow'
 import { APPLICATION_LABEL, ButtonLink, Card, EmptyState, ErrorBox, PageHeader, Spinner, useLoad } from '../../components/ui'
 
 const MY_SKILLS_SHOWN = 5
-const STATUSES: ApplicationStatus[] = ['pending', 'under_review', 'shortlisted', 'accepted', 'rejected']
+const STATUSES: ApplicationStatus[] = ['pending', 'shortlisted', 'accepted', 'rejected']
 
 export default function StudentDashboard() {
   const { session } = useAuth()
@@ -155,8 +155,8 @@ export default function StudentDashboard() {
           data.recommended.map((o) => <OpportunityRow key={o.id} opp={o} />)
         ) : (
           <EmptyState
-            title="No recommendations yet"
-            text="No open opportunity matches your skills yet. Add more skills or browse all opportunities."
+            title="No current openings match your skills"
+            text="None of the open opportunities asks for the skills on your profile right now. New listings are matched as soon as they are approved, and you can still browse everything that is open."
             action={<ButtonLink to="/student/opportunities" variant="secondary">Browse opportunities</ButtonLink>}
           />
         )}

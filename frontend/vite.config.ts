@@ -9,6 +9,8 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
+    // Lets the free Cloudflare tunnel (share_windows.bat) reach the dev server, for the Google Calendar feed.
+    allowedHosts: ['.trycloudflare.com'],
     // changeOrigin stays false so the backend sees the host the browser used (needed for admin.localhost).
     proxy: { '/api': { target: process.env.VITE_API_PROXY ?? 'http://localhost:8000', changeOrigin: false } },
   },

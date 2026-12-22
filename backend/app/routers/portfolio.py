@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import require_student
+from ..schemas import UploadedCvOut
 from ..models import Certificate, Experience, PortfolioProject, Skill, StudentProfile, StudentSkill, User
 from ..services.listings import company_name
 from ..services.matching import LEVELS
@@ -108,6 +109,7 @@ class CvOut(BaseModel):
     feedback: list[CvFeedback] = []  # only what the student chose to show (FR-45)
     portfolio_public: bool
     portfolio_slug: str | None
+    uploaded_cv: UploadedCvOut | None = None  # the student's own PDF; never part of the public portfolio
 
 
 class VisibilityIn(BaseModel):
@@ -162,8 +164,12 @@ def _cv(db: Session, user: User, public: bool) -> CvOut:
 
 @router.get("/me", response_model=CvOut)
 def my_cv(user: User = Depends(require_student), db: Session = Depends(get_db)):
-    """FR-37: everything the CV is generated from, in one response."""
-    return _cv(db, user, public=False)
+    """FR-37: everything the CV is generated from, in one response, and the uploaded CV if there is one."""
+    from .cv import cv_info
+
+    out = _cv(db, user, public=False)
+    out.uploaded_cv = cv_info(db, user.id)
+    return out
 
 
 def _owned(db: Session, model, item_id: int, user: User):

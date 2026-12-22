@@ -20,7 +20,6 @@ router = APIRouter(prefix="/applications", tags=["Applications"])
 
 STATUS_TEXT = {
     ApplicationStatus.pending: "Pending",
-    ApplicationStatus.under_review: "Under review",
     ApplicationStatus.shortlisted: "Shortlisted",
     ApplicationStatus.accepted: "Accepted",
     ApplicationStatus.rejected: "Not selected",

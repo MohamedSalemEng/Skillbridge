@@ -7,8 +7,10 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import get_current_user
+from ..enums import Role
 from ..models import Notification, User
 from ..schemas import NotificationOut, NotificationsOut
+from ..services.goals import send_reminders
 
 router = APIRouter(prefix="/notifications", tags=["Notifications"])
 LIMIT = 30
@@ -16,7 +18,10 @@ LIMIT = 30
 
 @router.get("", response_model=NotificationsOut)
 def my_notifications(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """The latest 30, newest first, and how many are unread."""
+    """The latest 30, newest first, and how many are unread. For a student, goal reminders that have
+    become due are added first, so they arrive without a background job."""
+    if user.role == Role.student and send_reminders(db, user.id):
+        db.commit()
     rows = db.scalars(
         select(Notification).where(Notification.user_id == user.id)
         .order_by(Notification.created_at.desc(), Notification.id.desc()).limit(LIMIT)

@@ -1,0 +1,258 @@
+[
+ {
+  "id": "TC-01",
+  "title": "Register and verify the email address",
+  "ref": "UC-01, UC-04 / FR-01, FR-05",
+  "status": "Passed",
+  "actual": "Account created (201), one email with a link; \"Your email address is verified. You can log in now.\"; login 200 as student.",
+  "run_at": "2026-12-22T16:32:52"
+ },
+ {
+  "id": "TC-02",
+  "title": "Log in before verifying the email address",
+  "ref": "UC-04 / FR-05",
+  "status": "Passed",
+  "actual": "403 \"Verify your email address before logging in. Check your inbox for the link.\"; no token was issued.",
+  "run_at": "2026-12-22T16:32:52"
+ },
+ {
+  "id": "TC-03",
+  "title": "Register with an email that is already used",
+  "ref": "UC-01 / FR-01",
+  "status": "Passed",
+  "actual": "409 \"Email already registered\"; 1 account with that email in the database.",
+  "run_at": "2026-12-22T16:32:53"
+ },
+ {
+  "id": "TC-04",
+  "title": "Password length at the limits",
+  "ref": "UC-01 / FR-01",
+  "status": "Passed",
+  "actual": "7 characters: 400; 8: 201; 72: 201; 73: 400.",
+  "run_at": "2026-12-22T16:32:53"
+ },
+ {
+  "id": "TC-05",
+  "title": "Log in with a wrong password",
+  "ref": "UC-02 / FR-02",
+  "status": "Passed",
+  "actual": "Known email: 401 \"Invalid email or password\"; unknown email: the same answer.",
+  "run_at": "2026-12-22T16:32:54"
+ },
+ {
+  "id": "TC-06",
+  "title": "Reset a forgotten password",
+  "ref": "UC-05 / FR-06",
+  "status": "Passed",
+  "actual": "Password changed (200); the link used again: 400; the session opened before: 401; old password: 401; new password: 200.",
+  "run_at": "2026-12-22T16:32:56"
+ },
+ {
+  "id": "TC-07",
+  "title": "Open pages of another role",
+  "ref": "UC-02 / FR-04",
+  "status": "Passed",
+  "actual": "Student on employer listings: 403; student on admin users: 403; no login: 401.",
+  "run_at": "2026-12-22T16:32:56"
+ },
+ {
+  "id": "TC-08",
+  "title": "Search and filter opportunities",
+  "ref": "UC-10 / FR-20",
+  "status": "Passed",
+  "actual": "\"backend\": Backend Developer Intern only; \"zzzz\": 0 results; type Project: 2 results, all projects.",
+  "run_at": "2026-12-22T16:32:56"
+ },
+ {
+  "id": "TC-09",
+  "title": "Listing on and after its deadline day",
+  "ref": "UC-10, UC-13 / FR-20, FR-23",
+  "status": "Passed",
+  "actual": "Deadline yesterday: not in Opportunities, page 404, applying 400 \"The application deadline has passed\". Deadline today: listed, application saved (201).",
+  "run_at": "2026-12-22T16:32:58"
+ },
+ {
+  "id": "TC-10",
+  "title": "Match score with partial credit",
+  "ref": "UC-12 / FR-22",
+  "status": "Passed",
+  "actual": "The listing shows a match score of 67%.",
+  "run_at": "2026-12-22T16:32:59"
+ },
+ {
+  "id": "TC-11",
+  "title": "Apply to an opportunity",
+  "ref": "UC-13 / FR-23",
+  "status": "Passed",
+  "actual": "Application saved (201) with status Pending; it is in My applications and in the employer's applicant list.",
+  "run_at": "2026-12-22T16:33:01"
+ },
+ {
+  "id": "TC-12",
+  "title": "Apply twice to the same opportunity",
+  "ref": "UC-13 / FR-23",
+  "status": "Passed",
+  "actual": "409 \"Already applied\"; 1 application in the database.",
+  "run_at": "2026-12-22T16:33:02"
+ },
+ {
+  "id": "TC-13",
+  "title": "Apply to a closed listing",
+  "ref": "UC-13 / FR-23",
+  "status": "Passed",
+  "actual": "400 \"This listing is closed\"; 0 applications in the database.",
+  "run_at": "2026-12-22T16:33:04"
+ },
+ {
+  "id": "TC-14",
+  "title": "Post a listing and approve it",
+  "ref": "UC-16, UC-25 / FR-12, FR-17",
+  "status": "Passed",
+  "actual": "Saved as Pending approval (201) and hidden from students; after approval students see it.",
+  "run_at": "2026-12-22T16:33:05"
+ },
+ {
+  "id": "TC-15",
+  "title": "Post a listing with invalid data",
+  "ref": "UC-16 / FR-12",
+  "status": "Passed",
+  "actual": "deadline today: 400; 0 positions: 400; no skills: 400; empty title: 400, each naming the faulty field; nothing saved. Deadline tomorrow: 201.",
+  "run_at": "2026-12-22T16:33:05"
+ },
+ {
+  "id": "TC-16",
+  "title": "Change an application's status",
+  "ref": "UC-21, UC-22 / FR-26",
+  "status": "Passed",
+  "actual": "Status is Shortlisted; the student's bell shows \"NileTech Solutions updated your application for Status listing: Shortlisted.\" The removed status Under review: 400.",
+  "run_at": "2026-12-22T16:33:07"
+ },
+ {
+  "id": "TC-17",
+  "title": "Change an application of another employer",
+  "ref": "UC-21 / FR-26",
+  "status": "Passed",
+  "actual": "403 \"This application belongs to another employer's listing\"; the status is still Pending.",
+  "run_at": "2026-12-22T16:33:09"
+ },
+ {
+  "id": "TC-18",
+  "title": "Invite to an interview and confirm a time",
+  "ref": "UC-40, UC-41 / FR-41, FR-42",
+  "status": "Passed",
+  "actual": "Invitation with 2 times sent (201); after the student picks one it is Confirmed and appears in the student's calendar.",
+  "run_at": "2026-12-22T16:33:10"
+ },
+ {
+  "id": "TC-19",
+  "title": "Invite with a past time, or twice",
+  "ref": "UC-40 / FR-41",
+  "status": "Passed",
+  "actual": "Second invitation: 409 \"This applicant already has an open interview invitation\"; a time in the past: 400; 1 interview in the database.",
+  "run_at": "2026-12-22T16:33:12"
+ },
+ {
+  "id": "TC-20",
+  "title": "Suspend and reactivate a user",
+  "ref": "UC-27 / FR-19",
+  "status": "Passed",
+  "actual": "Login while suspended: 403 \"This account is suspended\"; the open session: 401; after reactivation: 200. Suspending an administrator: 403.",
+  "run_at": "2026-12-22T16:33:14"
+ },
+ {
+  "id": "TC-21",
+  "title": "Upload a CV and open it as the employer",
+  "ref": "UC-08 / FR-10",
+  "status": "Passed",
+  "actual": "Uploaded (200); the listing's employer opens the identical file; another employer gets 404.",
+  "run_at": "2026-12-22T16:33:16"
+ },
+ {
+  "id": "TC-22",
+  "title": "Upload an invalid CV file",
+  "ref": "UC-08 / FR-10, NFR-S11",
+  "status": "Passed",
+  "actual": "Text file named cv.pdf: 400 \"Only PDF files can be uploaded\"; empty file: 400; 5 MB + 1 byte: 400 \"The file is larger than 5 MB\"; exactly 5 MB: 200.",
+  "run_at": "2026-12-22T16:33:16"
+ },
+ {
+  "id": "TC-23",
+  "title": "Set a goal and check in as Behind",
+  "ref": "UC-32 / FR-33",
+  "status": "Passed",
+  "actual": "Plan with 6 steps; the reply offers a new date 6 weeks from today, one week per remaining step.",
+  "run_at": "2026-12-22T16:33:17"
+ },
+ {
+  "id": "TC-24",
+  "title": "Reach a goal",
+  "ref": "UC-32 / FR-33",
+  "status": "Passed",
+  "actual": "The last step cannot be ticked by hand (409); setting SQL to Intermediate makes the goal Achieved and sends a Goal reached notice.",
+  "run_at": "2026-12-22T16:33:18"
+ },
+ {
+  "id": "TC-25",
+  "title": "Calendar link for Google Calendar",
+  "ref": "UC-47 / FR-48",
+  "status": "Passed",
+  "actual": "The link opens without a login (200) and contains the goal; after Replace the link the old one gives 404 and the new one 200.",
+  "run_at": "2026-12-22T16:33:19"
+ },
+ {
+  "id": "TC-26",
+  "title": "Apply in the browser",
+  "ref": "UC-02, UC-11, UC-13 / FR-02, FR-23",
+  "status": "Passed",
+  "actual": "My applications opens with \"Application submitted. It is now Pending.\" and shows the listing; its page now says Already applied; 1 application in the database.",
+  "run_at": "2026-12-22T16:33:22"
+ },
+ {
+  "id": "TC-27",
+  "title": "Dashboard when no opening matches",
+  "ref": "UC-09 / FR-28",
+  "status": "Passed",
+  "actual": "\"No current openings match your skills\" is shown; nothing asks the student to add skills.",
+  "run_at": "2026-12-22T16:33:23"
+ },
+ {
+  "id": "TC-28",
+  "title": "Uploaded PDF in the CV preview",
+  "ref": "UC-08, UC-35 / FR-10, FR-37",
+  "status": "Passed",
+  "actual": "With nothing added in Edit, Preview shows my_cv.pdf; CV built here switches to the generated CV.",
+  "run_at": "2026-12-22T16:33:25"
+ },
+ {
+  "id": "TC-29",
+  "title": "Email server down after the account is saved",
+  "ref": "UC-01, UC-04 / FR-05, NFR-R3",
+  "status": "Passed",
+  "actual": "Registration still answers 201 (in 0.3 s); the account is saved and the email is recorded as not delivered; other users can log in. When email works again, a new link can be requested and verifies the account.",
+  "run_at": "2026-12-22T16:33:31"
+ },
+ {
+  "id": "TC-30",
+  "title": "Database down before an application is saved",
+  "ref": "UC-13 / FR-23, NFR-R2, NFR-R3",
+  "status": "Passed",
+  "actual": "503 \"SkillBridge is temporarily unavailable. Nothing was saved. Please try again in a moment.\"; 0 applications saved. Once the database is back, the same request succeeds (201) without restarting the API.",
+  "run_at": "2026-12-22T16:33:32"
+ },
+ {
+  "id": "TC-31",
+  "title": "20 identical applications at the same moment",
+  "ref": "UC-13 / FR-23, NFR-R1",
+  "status": "Passed",
+  "actual": "1 request answers 201 and 19 answer 409; 1 application in the database.",
+  "run_at": "2026-12-22T16:33:33"
+ },
+ {
+  "id": "TC-32",
+  "title": "500 valid requests (POFOD)",
+  "ref": "UC-10, UC-11, UC-13, UC-14 / NFR-P3",
+  "status": "Passed",
+  "actual": "0 of 500 requests failed: observed POFOD 0.0% (10 users at a time, 4 s).",
+  "run_at": "2026-12-22T16:33:38"
+ }
+]

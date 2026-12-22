@@ -117,3 +117,39 @@ def test_ics_folding_and_times():
     assert "DTSTART:20270105T070000Z" in lines and "DTEND:20270105T080000Z" in lines
     unfolded = text.replace("\r\n ", "")
     assert f"SUMMARY:{long_title}" in unfolded
+
+
+# ---------- private feed for Google Calendar ----------
+def test_calendar_feed_link(client, student):
+    assert client.get("/api/calendar/feed", headers=student).json() == {
+        "enabled": False, "url": None, "webcal_url": None, "google_url": None, "public": False}
+    f = client.post("/api/calendar/feed", headers=student).json()
+    assert f["enabled"] and f["url"].startswith("http://localhost:5173/api/calendar/feed/") and f["url"].endswith(".ics")
+    assert f["webcal_url"].startswith("webcal://localhost:5173/") and f["public"] is False
+    assert f["google_url"].startswith("https://calendar.google.com/calendar/r?cid=webcal%3A%2F%2F")
+    path = f["url"].split("5173", 1)[1]
+
+    # A goal with a date shows as the goal day and the next check-in; the feed needs no login.
+    sql = skill_id(client, student, "SQL")
+    client.put("/api/growth/goals", json={"skill_id": sql, "target_level": 2,
+                                         "target_date": (date.today() + timedelta(days=30)).isoformat()}, headers=student)
+    r = client.get(path)
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/calendar")
+    assert "attachment" not in r.headers.get("content-disposition", "")
+    assert "SUMMARY:Goal: SQL at Intermediate" in r.text and "SUMMARY:Check in: SQL goal" in r.text
+    assert "REFRESH-INTERVAL;VALUE=DURATION:PT1H" in r.text
+
+    # A new link replaces the old one; turning it off stops it.
+    new = client.post("/api/calendar/feed", headers=student).json()["url"]
+    assert new != f["url"] and client.get(path).status_code == 404
+    assert client.delete("/api/calendar/feed", headers=student).json()["enabled"] is False
+    assert client.get(new.split("5173", 1)[1]).status_code == 404
+    assert client.get("/api/calendar/feed/short.ics").status_code == 404
+
+
+def test_feed_uses_public_url(client, employer, monkeypatch):
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), "public_url", "https://skillbridge.example.com/")
+    f = client.post("/api/calendar/feed", headers=employer).json()
+    assert f["url"].startswith("https://skillbridge.example.com/api/calendar/feed/") and f["public"] is True
+    assert f["google_url"].startswith("https://calendar.google.com/calendar/r?cid=https%3A%2F%2Fskillbridge.example.com")

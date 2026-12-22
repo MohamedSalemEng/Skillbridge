@@ -2,12 +2,15 @@
 
 Nothing new is stored: the calendar gathers dates that already exist. For a student these are interviews
 (and the times offered while one is still to be picked), application deadlines, placement start and end,
-the day the workplace review opens, and learning-goal dates. For an employer they are interviews, the
+the day the workplace review opens, learning-goal dates and the next goal check-in. For an employer they are interviews, the
 deadlines of their own listings, and the start and end of each accepted placement (when feedback opens).
-The same events can be downloaded as an .ics file for Google Calendar, Outlook or Apple Calendar.
+The same events can be downloaded as an .ics file, or subscribed to through a private feed link, so they
+show in Google Calendar, Outlook or Apple Calendar and stay up to date there.
 """
+import secrets
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel
@@ -28,15 +31,18 @@ from ..models import (
     StudentSkill,
     User,
 )
+from ..services import goals as G
 from ..services import listings as L
 from ..services import reviews as R
+from ..services.goals import GOALS_LINK
 from ..services.matching import LEVELS
 
 router = APIRouter(prefix="/calendar", tags=["Calendar"])
 
-Kind = Literal["interview", "interview_option", "deadline", "placement_start", "placement_end", "review_opens", "goal"]
+Kind = Literal["interview", "interview_option", "deadline", "placement_start", "placement_end", "review_opens", "goal",
+               "goal_checkin"]
 MAX_DAYS = 400
-OPEN_APPLICATION = (ApplicationStatus.pending, ApplicationStatus.under_review, ApplicationStatus.shortlisted)
+OPEN_APPLICATION = (ApplicationStatus.pending, ApplicationStatus.shortlisted)
 MODE_TEXT = {"online": "Online", "in_person": "In person", "phone": "Phone call"}
 
 
@@ -163,11 +169,18 @@ def student_events(db: Session, user: User) -> list[CalendarEvent]:
     reviewed = set(db.scalars(select(Review.application_id).where(Review.application_id.in_([a.id for a in accepted]))))
     events += _placement_events(accepted, "student", reviewed)
     for g in db.scalars(
-        select(LearningGoal).where(LearningGoal.student_id == user.id, LearningGoal.target_date.is_not(None))
-        .options(joinedload(LearningGoal.skill))
+        select(LearningGoal).where(LearningGoal.student_id == user.id)
+        .options(joinedload(LearningGoal.skill), selectinload(LearningGoal.steps), selectinload(LearningGoal.checkins))
     ):
-        events.append(_all_day(f"goal-{g.id}", "goal", g.target_date, f"Goal: {g.skill.name} at {LEVELS[g.target_level]}",
-                               "Reached" if g.achieved_at else "Learning goal", "/student/growth", done=g.achieved_at is not None))
+        if g.target_date:
+            events.append(_all_day(f"goal-{g.id}", "goal", g.target_date, f"Goal: {g.skill.name} at {LEVELS[g.target_level]}",
+                                   "Reached" if g.achieved_at else "Learning goal", GOALS_LINK, done=g.achieved_at is not None))
+        nxt = G.next_checkin(g)
+        if nxt:
+            done, total = G.progress(g)
+            steps = f"{done} of {total} steps done" if total else "Open the goal to see its plan"
+            events.append(_all_day(f"goal-checkin-{g.id}", "goal_checkin", max(nxt, date.today()),
+                                   f"Check in: {g.skill.name} goal", steps, GOALS_LINK))
     return events
 
 
@@ -250,7 +263,9 @@ def _utc(dt: datetime) -> str:
 def to_ics(events: list[CalendarEvent], app_url: str) -> str:
     stamp = _utc(datetime.now(timezone.utc))
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SkillBridge//Calendar//EN", "CALSCALE:GREGORIAN",
-             "METHOD:PUBLISH", "X-WR-CALNAME:SkillBridge"]
+             "METHOD:PUBLISH", "X-WR-CALNAME:SkillBridge",
+             # Ask subscribed calendars to check for changes every hour (each app decides how often it really does).
+             "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"]
     for e in events:
         lines += ["BEGIN:VEVENT", f"UID:{e.id}@skillbridge", f"DTSTAMP:{stamp}"]
         if e.all_day:
@@ -286,3 +301,61 @@ def calendar_ics(
     body = to_ics(events, get_settings().app_url.rstrip("/"))
     return Response(body, media_type="text/calendar; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="skillbridge.ics"'})
+
+
+# ---------- private feed for Google Calendar and other apps ----------
+class FeedOut(BaseModel):
+    enabled: bool
+    url: str | None = None          # https://…/api/calendar/feed/<token>.ics
+    webcal_url: str | None = None   # the same with webcal://, which calendar apps open as a subscription
+    google_url: str | None = None   # opens Google Calendar's "add by URL" for this feed
+    public: bool = False            # False while the address is localhost: Google cannot reach it
+
+
+def _feed_out(user: User) -> FeedOut:
+    if not user.calendar_token:
+        return FeedOut(enabled=False)
+    s = get_settings()
+    base = (s.public_url or s.app_url).rstrip("/")
+    url = f"{base}/api/calendar/feed/{user.calendar_token}.ics"
+    webcal = "webcal://" + url.split("://", 1)[1]
+    host = base.split("://", 1)[-1].split("/", 1)[0].split(":", 1)[0]
+    public = host not in ("localhost", "127.0.0.1", "0.0.0.0") and not host.endswith(".localhost")
+    # Google is given the https link itself when there is one; webcal:// would make it try plain http first.
+    google_cid = url if url.startswith("https://") else webcal
+    return FeedOut(enabled=True, url=url, webcal_url=webcal, public=public,
+                   google_url="https://calendar.google.com/calendar/r?cid=" + quote(google_cid, safe=""))
+
+
+@router.get("/feed", response_model=FeedOut)
+def feed_settings(user: User = Depends(get_current_user)):
+    return _feed_out(user)
+
+
+@router.post("/feed", response_model=FeedOut)
+def make_feed(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Turn the feed on, or give it a new link: the old link stops working at once."""
+    user.calendar_token = secrets.token_urlsafe(24)
+    db.commit()
+    return _feed_out(user)
+
+
+@router.delete("/feed", response_model=FeedOut)
+def stop_feed(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    user.calendar_token = None
+    db.commit()
+    return _feed_out(user)
+
+
+@router.get("/feed/{token}.ics", response_class=Response, include_in_schema=False)
+def feed(token: str, db: Session = Depends(get_db)):
+    """The subscription itself. The secret link is the only key, because calendar apps cannot log in;
+    it shows the same events as the calendar page, from 30 days ago to a year ahead."""
+    user = db.scalar(select(User).where(User.calendar_token == token)) if len(token) >= 20 else None
+    if user is None or not user.is_active:
+        raise HTTPException(404, "Calendar feed not found")
+    today = date.today()
+    start, end = today - timedelta(days=30), today + timedelta(days=365)
+    events = sorted((e for e in _events_for(db, user) if _in_range(e, start, end)), key=_sort_key)
+    return Response(to_ics(events, get_settings().app_url.rstrip("/")), media_type="text/calendar; charset=utf-8",
+                    headers={"Cache-Control": "no-cache"})

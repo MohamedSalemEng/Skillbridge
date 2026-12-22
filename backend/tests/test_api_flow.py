@@ -208,7 +208,7 @@ def test_apply_track_and_employer_review(client, employer, student, admin):
     assert [m["name"] for m in apps[0]["match"]["missing"]] == ["SQL", "React"]
     assert client.get("/api/opportunities/mine", headers=employer).json()[0]["applicant_count"] == 1
 
-    for status in ("under_review", "shortlisted", "accepted", "rejected", "pending"):
+    for status in ("shortlisted", "accepted", "rejected", "pending"):
         r = client.patch(f"/api/applications/{app_id}/status", json={"status": status}, headers=employer)
         assert r.status_code == 200 and r.json()["status"] == status
     assert client.patch(f"/api/applications/{app_id}/status", json={"status": "hired"}, headers=employer).status_code == 400
@@ -238,10 +238,23 @@ def test_deadline_passed_blocks_applying(client, employer, student, admin):
     with SessionLocal() as db:
         db.get(Opportunity, oid).deadline = date.today() - timedelta(days=1)
         db.commit()
-    d = client.get(f"/api/opportunities/{oid}", headers=student).json()
-    assert d["can_apply"] is False and "deadline" in d["cannot_apply_reason"]
+    # Past its deadline a listing is hidden from students: not in Browse, and its page is not found.
+    assert client.get("/api/opportunities", headers=student).json()["total"] == 0
+    assert client.get(f"/api/opportunities/{oid}", headers=student).status_code == 404
     assert client.post("/api/applications", json={"opportunity_id": oid}, headers=student).status_code == 400
-    assert client.get("/api/opportunities", headers=student).json()["items"][0]["deadline_passed"] is True
+
+
+def test_student_who_applied_still_sees_listing_after_deadline(client, employer, student, admin):
+    from app.db import SessionLocal
+    from app.models import Opportunity
+    oid = approved_listing(client, employer, admin)
+    assert client.post("/api/applications", json={"opportunity_id": oid}, headers=student).status_code == 201
+    with SessionLocal() as db:
+        db.get(Opportunity, oid).deadline = date.today() - timedelta(days=1)
+        db.commit()
+    d = client.get(f"/api/opportunities/{oid}", headers=student).json()
+    assert d["has_applied"] is True and d["can_apply"] is False and "deadline" in d["cannot_apply_reason"]
+    assert client.get("/api/opportunities", headers=student).json()["total"] == 0
 
 
 # ---------- FR-13, FR-14 edit and close ----------

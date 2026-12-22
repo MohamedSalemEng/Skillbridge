@@ -19,3 +19,6 @@ Thumbs.db
 
 # downloaded tools (Mailpit)
 tools/
+
+# log of the system test script
+backend/acceptance/api.log

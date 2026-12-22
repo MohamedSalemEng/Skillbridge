@@ -22,7 +22,6 @@ class ListingStatus(str, enum.Enum):
 
 class ApplicationStatus(str, enum.Enum):
     pending = "pending"
-    under_review = "under_review"
     shortlisted = "shortlisted"
     accepted = "accepted"
     rejected = "rejected"

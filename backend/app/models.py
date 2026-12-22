@@ -41,6 +41,8 @@ class User(Base):
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # FR-05
     # Raised when the password is reset (FR-06); login tokens carry it, so older ones stop working.
     token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Secret part of the private calendar feed URL (FR-48); None until the user turns the feed on.
+    calendar_token: Mapped[str | None] = mapped_column(String(64), unique=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     student_profile: Mapped["StudentProfile | None"] = relationship(
@@ -230,13 +232,50 @@ class LearningGoal(Base):
     target_date: Mapped[date | None] = mapped_column(Date)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     achieved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When each reminder was last sent, so the same reminder is not sent twice.
+    checkin_reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    due_soon_reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    overdue_reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     skill: Mapped[Skill] = relationship()
+    steps: Mapped[list["GoalStep"]] = relationship(
+        order_by="GoalStep.position", cascade="all, delete-orphan", passive_deletes=True
+    )
+    checkins: Mapped[list["GoalCheckin"]] = relationship(
+        order_by="GoalCheckin.created_at.desc()", cascade="all, delete-orphan", passive_deletes=True
+    )
 
     __table_args__ = (
         UniqueConstraint("student_id", "skill_id", name="uq_learning_goal_student_skill"),
         CheckConstraint("target_level BETWEEN 1 AND 4", name="ck_learning_goal_level"),
     )
+
+
+class GoalStep(Base):
+    """One step of a goal's plan: learn a level, practise, show it on the CV, raise the level."""
+
+    __tablename__ = "goal_steps"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    goal_id: Mapped[int] = mapped_column(ForeignKey("learning_goals.id", ondelete="CASCADE"), index=True)
+    position: Mapped[int] = mapped_column(SmallInteger)
+    kind: Mapped[str] = mapped_column(String(10))  # learn:<level> | practice | prove | level
+    title: Mapped[str] = mapped_column(String(200))
+    detail: Mapped[str] = mapped_column(Text)
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class GoalCheckin(Base):
+    """A weekly check-in on a goal and the reply the student got."""
+
+    __tablename__ = "goal_checkins"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    goal_id: Mapped[int] = mapped_column(ForeignKey("learning_goals.id", ondelete="CASCADE"), index=True)
+    mood: Mapped[str] = mapped_column(String(10))  # on_track | stuck | behind
+    note: Mapped[str | None] = mapped_column(String(500))
+    reply: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class Career(Base):

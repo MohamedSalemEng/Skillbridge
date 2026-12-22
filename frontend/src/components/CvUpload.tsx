@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ApiError, api, type UploadedCv } from '../api'
 import { useToast } from './toast'
 import { Button, Card, formatDate, useLoad } from './ui'
@@ -101,8 +101,27 @@ export function CvUpload({ cv, onChange }: { cv: UploadedCv | null; onChange: (c
 }
 
 /** The same card where the profile is not already loaded (CV & portfolio page). */
-export function OwnCvCard() {
-  const { data, setData } = useLoad(() => api.studentProfile())
+export function OwnCvCard({ cv, onChange }: { cv?: UploadedCv | null; onChange?: (cv: UploadedCv | null) => void } = {}) {
+  const { data, setData } = useLoad(() => (cv === undefined ? api.studentProfile() : Promise.resolve(null)))
+  if (cv !== undefined) return <CvUpload cv={cv} onChange={(c) => onChange?.(c)} />
   if (!data) return null
-  return <CvUpload cv={data.cv} onChange={(cv) => setData({ ...data, cv })} />
+  return <CvUpload cv={data.cv} onChange={(c) => { setData({ ...data, cv: c }); onChange?.(c) }} />
+}
+
+/** The student's own PDF shown inside the page (fetched with their token). */
+export function PdfFrame({ load, title, version }: { load: () => Promise<Blob>; title: string; version?: string }) {
+  const [url, setUrl] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    let made: string | null = null
+    load().then(
+      (blob) => { made = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' })); setUrl(made) },
+      (err) => setError(err instanceof ApiError ? err.message : 'Could not load the PDF.'),
+    )
+    return () => { if (made) URL.revokeObjectURL(made) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version])
+  if (error) return <p className="rounded-lg bg-red-50 p-4 text-sm text-red-800">{error}</p>
+  if (!url) return <p className="py-16 text-center text-sm text-muted">Loading your PDF…</p>
+  return <iframe src={url} title={title} className="h-[80vh] w-full rounded-xl border border-line bg-white" />
 }

@@ -146,7 +146,7 @@ def run(db: Session) -> None:
             created_opps.append(opp)
         db.flush()
         # A few applications so the employer screens have data in the demo.
-        db.add(Application(student_id=students[0].id, opportunity_id=created_opps[0].id, status=ApplicationStatus.under_review))
+        db.add(Application(student_id=students[0].id, opportunity_id=created_opps[0].id, status=ApplicationStatus.pending))
         db.add(Application(student_id=students[1].id, opportunity_id=created_opps[0].id, status=ApplicationStatus.pending))
         db.add(Application(student_id=students[1].id, opportunity_id=created_opps[2].id, status=ApplicationStatus.shortlisted))
 

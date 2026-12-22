@@ -3,7 +3,7 @@
 export type Role = 'student' | 'employer' | 'admin'
 export type OpportunityType = 'internship' | 'project'
 export type ListingStatus = 'pending_approval' | 'approved' | 'removed' | 'closed'
-export type ApplicationStatus = 'pending' | 'under_review' | 'shortlisted' | 'accepted' | 'rejected'
+export type ApplicationStatus = 'pending' | 'shortlisted' | 'accepted' | 'rejected'
 
 export interface Skill {
   id: number
@@ -226,6 +226,9 @@ type Params = Record<string, string | number | boolean | undefined | null | (str
 // ---------- Part A: growth, roadmap, CV and portfolio ----------
 export interface LevelPoint { level: number; changed_at: string }
 export type GoalStatus = 'achieved' | 'in_progress' | 'overdue' | 'not_started'
+export interface GoalStep { id: number; kind: string; title: string; detail: string; done: boolean; can_tick: boolean }
+export type CheckinMood = 'on_track' | 'stuck' | 'behind'
+export interface GoalCheckin { id: number; mood: CheckinMood; note: string | null; reply: string; created_at: string }
 export interface Goal {
   id: number
   skill_id: number
@@ -235,7 +238,21 @@ export interface Goal {
   current_level: number | null
   status: GoalStatus
   achieved_at: string | null
+  // the coach (filled on the Goals tab)
+  steps: GoalStep[]
+  done_steps: number
+  total_steps: number
+  next_step: string | null
+  pace: 'on_track' | 'behind' | 'overdue' | null
+  pace_text: string | null
+  checkin_due: boolean
+  next_checkin: string | null
+  checkins: GoalCheckin[]
+  open_listings: number
+  listings: { id: number; title: string; company: string }[]
 }
+export interface CheckinResult { reply: string; suggested_date: string | null; goals: Goal[] }
+export interface CalendarFeed { enabled: boolean; url: string | null; webcal_url: string | null; google_url: string | null; public: boolean }
 export interface TrackedSkill { skill_id: number; name: string; level: number; history: LevelPoint[]; goal: Goal | null }
 export type GapStatus = 'met' | 'below' | 'missing'
 export interface TargetSkill {
@@ -276,6 +293,7 @@ export interface Cv {
   feedback: { company_name: string; opportunity_title: string; rating: number; would_rehire: boolean; strengths: string }[]
   portfolio_public: boolean
   portfolio_slug: string | null
+  uploaded_cv: UploadedCv | null
 }
 export type CvSection = 'projects' | 'certificates' | 'experience'
 
@@ -307,7 +325,7 @@ export interface PlatformStats {
 }
 
 // ---------- Part C: calendar ----------
-export type CalendarKind = 'interview' | 'interview_option' | 'deadline' | 'placement_start' | 'placement_end' | 'review_opens' | 'goal'
+export type CalendarKind = 'interview' | 'interview_option' | 'deadline' | 'placement_start' | 'placement_end' | 'review_opens' | 'goal' | 'goal_checkin'
 export interface CalendarEvent {
   id: string
   kind: CalendarKind
@@ -521,7 +539,11 @@ export const api = {
   setGoal: (body: { skill_id: number; target_level: number; target_date: string | null }) =>
     request<Goal[]>('/growth/goals', { method: 'PUT', body }),
   deleteGoal: (id: number) => request<Goal[]>(`/growth/goals/${id}`, { method: 'DELETE' }),
-  targetSkills: () => request<{ listing_count: number; skills: TargetSkill[] }>('/growth/target-skills'),
+  tickGoalStep: (goalId: number, stepId: number, done: boolean) =>
+    request<Goal[]>(`/growth/goals/${goalId}/steps/${stepId}`, { method: 'PATCH', body: { done } }),
+  checkIn: (goalId: number, mood: CheckinMood, note: string) =>
+    request<CheckinResult>(`/growth/goals/${goalId}/checkins`, { method: 'POST', body: { mood, note: note.trim() || null } }),
+  targetSkills: () => request<{ listing_count: number; has_skills: boolean; skills: TargetSkill[] }>('/growth/target-skills'),
   careers: () => request<Career[]>('/growth/careers'),
   chooseCareer: (career_id: number | null) => request<Roadmap>('/growth/career', { method: 'PUT', body: { career_id } }),
   roadmap: () => request<Roadmap>('/growth/roadmap'),
@@ -576,6 +598,9 @@ export const api = {
 
   calendar: (start: string, end: string) => request<CalendarEvent[]>('/calendar', { params: { start, end } }),
   calendarFile: () => request<Blob>('/calendar.ics', { raw: true }),
+  calendarFeed: () => request<CalendarFeed>('/calendar/feed'),
+  makeCalendarFeed: () => request<CalendarFeed>('/calendar/feed', { method: 'POST' }),
+  stopCalendarFeed: () => request<CalendarFeed>('/calendar/feed', { method: 'DELETE' }),
 
   notifications: () => request<Notifications>('/notifications'),
   readNotification: (id: number) => request<void>(`/notifications/${id}/read`, { method: 'POST' }),

@@ -20,7 +20,7 @@ from ..services.notify import notify
 
 router = APIRouter(prefix="/interviews", tags=["Interviews"])
 
-OPEN_APPLICATION = (ApplicationStatus.pending, ApplicationStatus.under_review, ApplicationStatus.shortlisted)
+OPEN_APPLICATION = (ApplicationStatus.pending, ApplicationStatus.shortlisted)
 _LOAD = (
     joinedload(Interview.application).options(
         joinedload(Application.student),
