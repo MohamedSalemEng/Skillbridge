@@ -8,6 +8,14 @@ os.environ["DATABASE_URL"] = os.environ.get(
     "TEST_DATABASE_URL", "postgresql+psycopg://postgres:postgres@localhost:5432/skillbridge_test"
 )
 
+# backend/.env holds this computer's own settings (admin address, Gmail account). The tests must not use them:
+# environment variables win over the file, so set each one to its default. This also keeps tests from sending real email.
+os.environ.update({
+    "ADMIN_HOST": "", "APP_URL": "http://localhost:5173", "PUBLIC_URL": "", "JWT_EXPIRE_MINUTES": "60",
+    "SMTP_HOST": "", "SMTP_PORT": "587", "SMTP_STARTTLS": "true", "SMTP_USER": "", "SMTP_PASSWORD": "",
+    "SMTP_FROM": "SkillBridge <no-reply@skillbridge.local>", "DEV_MAILBOX": "true", "MAIL_VIEWER_URL": "",
+})
+
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
